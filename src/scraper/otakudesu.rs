@@ -364,7 +364,7 @@ pub fn parse_episode_streams(
     let mut mirrors = Vec::new();
     for (quality, class_name) in [("360p", "m360p"), ("480p", "m480p"), ("720p", "m720p")] {
         let sel_str = format!("div.mirrorstream ul.{class_name} li a");
-        if let Some(sel) = Selector::parse(&sel_str).ok() {
+        if let Ok(sel) = Selector::parse(&sel_str) {
             for a in document.select(&sel) {
                 if let Some(data_content) = a.value().attr("data-content") {
                     let server_name = clean_text(a);
@@ -381,7 +381,7 @@ pub fn parse_episode_streams(
                     });
                 }
             }
-        }
+        };
     }
 
     let mut download_groups = Vec::new();

@@ -509,10 +509,8 @@ pub async fn search_all(
     let results = futures_util::future::join_all(futs).await;
 
     let mut merged = Vec::new();
-    for res in results {
-        if let Ok(items) = res {
-            merged.extend(items);
-        }
+    for items in results.into_iter().flatten() {
+        merged.extend(items);
     }
     Ok(merged)
 }
