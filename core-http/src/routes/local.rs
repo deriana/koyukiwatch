@@ -2,14 +2,31 @@ use std::collections::HashMap;
 
 use axum::extract::{Path, Query, State};
 use axum::response::IntoResponse;
-use axum::routing::{delete, get, post};
+use axum::routing::{delete, get, patch, post, put};
 use axum::{Json, Router};
+use core_rust::models::AddCollectionItemInput;
 use serde::Deserialize;
 
-use crate::response::{ok, ApiError, AppState};
+use crate::response::{ok, ok_meta, ApiError, ApiMeta, AppState};
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        // Collections / Playlists (Unified across Music, Film, Anime)
+        .route("/collections", get(list_collections).post(create_collection))
+        .route(
+            "/collections/{id}",
+            patch(update_collection).delete(delete_collection),
+        )
+        .route(
+            "/collections/{id}/items",
+            get(list_collection_items).post(add_collection_item),
+        )
+        .route(
+            "/collections/{id}/items/{media_id}",
+            delete(remove_collection_item),
+        )
+        .route("/collections/{id}/reorder", put(reorder_collection_items))
+        // Playback, Watch History, Downloads, Subtitles
         .route("/playback/resolve", post(resolve_playback))
         .route("/watch-history", get(list_watch_history).put(save_watch_history))
         .route(
@@ -79,6 +96,128 @@ struct DownloadSubtitleBody {
     episode_id: String,
     language: String,
     sub_url: String,
+}
+
+#[derive(Deserialize)]
+struct CollectionsQuery {
+    kind: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct CreateCollectionBody {
+    name: String,
+    description: Option<String>,
+    kind: Option<String>,
+    cover_url: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct UpdateCollectionBody {
+    name: Option<String>,
+    description: Option<String>,
+    cover_url: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct CollectionItemsQuery {
+    media_type: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct ReorderCollectionBody {
+    media_ids: Vec<String>,
+}
+
+async fn list_collections(
+    State(state): State<AppState>,
+    Query(q): Query<CollectionsQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    let items = state.engine.list_collections(q.kind)?;
+    let count = items.len();
+    Ok(ok_meta(
+        items,
+        ApiMeta {
+            page: None,
+            source_id: None,
+            count: Some(count),
+        },
+    ))
+}
+
+async fn create_collection(
+    State(state): State<AppState>,
+    Json(body): Json<CreateCollectionBody>,
+) -> Result<impl IntoResponse, ApiError> {
+    let created = state.engine.create_collection(
+        body.name,
+        body.description,
+        body.kind,
+        body.cover_url,
+    )?;
+    Ok(ok(created))
+}
+
+async fn update_collection(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<UpdateCollectionBody>,
+) -> Result<impl IntoResponse, ApiError> {
+    let updated =
+        state
+            .engine
+            .update_collection(id, body.name, body.description, body.cover_url)?;
+    Ok(ok(updated))
+}
+
+async fn delete_collection(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    state.engine.delete_collection(id)?;
+    Ok(ok(serde_json::json!({ "deleted": true })))
+}
+
+async fn list_collection_items(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(q): Query<CollectionItemsQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    let items = state.engine.list_collection_items(id, q.media_type)?;
+    let count = items.len();
+    Ok(ok_meta(
+        items,
+        ApiMeta {
+            page: None,
+            source_id: None,
+            count: Some(count),
+        },
+    ))
+}
+
+async fn add_collection_item(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<AddCollectionItemInput>,
+) -> Result<impl IntoResponse, ApiError> {
+    let entry = state.engine.add_collection_item(id, body)?;
+    Ok(ok(entry))
+}
+
+async fn remove_collection_item(
+    State(state): State<AppState>,
+    Path((id, media_id)): Path<(String, String)>,
+) -> Result<impl IntoResponse, ApiError> {
+    state.engine.remove_collection_item(id, media_id)?;
+    Ok(ok(serde_json::json!({ "deleted": true })))
+}
+
+async fn reorder_collection_items(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<ReorderCollectionBody>,
+) -> Result<impl IntoResponse, ApiError> {
+    state.engine.reorder_collection_items(id, body.media_ids)?;
+    Ok(ok(serde_json::json!({ "reordered": true })))
 }
 
 async fn resolve_playback(

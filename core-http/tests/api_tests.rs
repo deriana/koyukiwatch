@@ -157,3 +157,80 @@ async fn modular_rest_api_system_local_and_errors() {
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(json["error"]["code"], "NOT_FOUND");
 }
+
+#[tokio::test]
+async fn feature1_rest_collections_crud_and_reorder() {
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init engine");
+    let app = core_http::build_router(engine);
+
+    // Create playlist
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/local/collections")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"name":"My Mix","kind":"mixed"}"#))
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    let (status, json) = read_json(resp).await;
+    assert_eq!(status, StatusCode::OK);
+    let cid = json["data"]["collection_id"]
+        .as_str()
+        .expect("cid")
+        .to_string();
+
+    // Add 2 items (music + anime)
+    for body in [
+        r#"{"media_id":"m1","media_type":"music","source_id":"soundcloud","title":"Idol","page_url":"https://sc.test/1"}"#,
+        r#"{"media_id":"a1","media_type":"anime","source_id":"src_anime_01","title":"Frieren","page_url":"https://otaku.test/1"}"#,
+    ] {
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri(format!("/api/v1/local/collections/{cid}/items"))
+                    .header("content-type", "application/json")
+                    .body(Body::from(body))
+                    .expect("req"),
+            )
+            .await
+            .expect("resp");
+        assert_eq!(resp.status(), StatusCode::OK);
+    }
+
+    // Reorder: a1 first, then m1
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri(format!("/api/v1/local/collections/{cid}/reorder"))
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"media_ids":["a1","m1"]}"#))
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    assert_eq!(resp.status(), StatusCode::OK);
+
+    // Verify order
+    let resp = app
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/local/collections/{cid}/items"))
+                .body(Body::empty())
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    let (status, json) = read_json(resp).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(json["data"][0]["media_id"], "a1");
+    assert_eq!(json["data"][1]["media_id"], "m1");
+}

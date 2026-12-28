@@ -342,3 +342,46 @@ pub struct MusicHomeShelf {
 pub struct MusicHomeFeed {
     pub shelves: Vec<MusicHomeShelf>,
 }
+
+// --- Unified Cross-Module Local Models ---
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct CollectionSummary {
+    pub collection_id: String,
+    pub name: String,
+    pub description: Option<String>,
+    /// "mixed" | "music" | "anime" | "film"
+    pub kind: String,
+    pub cover_url: Option<String>,
+    pub item_count: i64,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct CollectionItemEntry {
+    pub collection_id: String,
+    pub media_id: String,
+    /// "anime" | "movie" | "series" | "music"
+    pub media_type: String,
+    pub source_id: String,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub thumbnail_url: Option<String>,
+    pub page_url: String,
+    pub stream_hint: Option<String>,
+    pub position: i64,
+    pub added_at: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct AddCollectionItemInput {
+    pub media_id: String,
+    pub media_type: String,
+    pub source_id: String,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub thumbnail_url: Option<String>,
+    pub page_url: String,
+    pub stream_hint: Option<String>,
+}

@@ -807,3 +807,115 @@ async fn stage4_free_movie_metadata_and_music_lyrics_artist_mocks() {
         Some("Yoasobi is a Japanese music duo.")
     );
 }
+
+#[test]
+fn feature1_unified_collections_across_music_film_and_anime() {
+    use core_rust::models::AddCollectionItemInput;
+
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init");
+
+    // Create a mixed collection (Anime + Music + Movie in one unified playlist)
+    let col = engine
+        .create_collection(
+            "Weekend Mix".into(),
+            Some("Anime + Film + OST".into()),
+            Some("mixed".into()),
+            None,
+        )
+        .expect("create_collection");
+
+    engine
+        .add_collection_item(
+            col.collection_id.clone(),
+            AddCollectionItemInput {
+                media_id: "anime_1".into(),
+                media_type: "anime".into(),
+                source_id: "src_anime_01".into(),
+                title: "Frieren".into(),
+                subtitle: Some("Ep 10".into()),
+                thumbnail_url: Some("https://img.test/frieren.jpg".into()),
+                page_url: "https://otakudesu.host/anime/frieren/".into(),
+                stream_hint: None,
+            },
+        )
+        .expect("add anime");
+
+    engine
+        .add_collection_item(
+            col.collection_id.clone(),
+            AddCollectionItemInput {
+                media_id: "song_1".into(),
+                media_type: "music".into(),
+                source_id: "soundcloud".into(),
+                title: "Idol".into(),
+                subtitle: Some("YOASOBI".into()),
+                thumbnail_url: Some("https://img.test/idol.jpg".into()),
+                page_url: "https://soundcloud.com/idol".into(),
+                stream_hint: Some("https://api-v2.soundcloud.com/media/1".into()),
+            },
+        )
+        .expect("add music");
+
+    engine
+        .add_collection_item(
+            col.collection_id.clone(),
+            AddCollectionItemInput {
+                media_id: "movie_1".into(),
+                media_type: "movie".into(),
+                source_id: "src_film_02".into(),
+                title: "Inception".into(),
+                subtitle: Some("2010".into()),
+                thumbnail_url: None,
+                page_url: "https://tv2.layarkaca21.dad/inception/".into(),
+                stream_hint: None,
+            },
+        )
+        .expect("add movie");
+
+    // Auto-cover picks first item's thumbnail + item_count == 3
+    let list = engine.list_collections(None).expect("list");
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].item_count, 3);
+    assert_eq!(
+        list[0].cover_url.as_deref(),
+        Some("https://img.test/frieren.jpg")
+    );
+
+    // Filter items by media_type == "music"
+    let music_only = engine
+        .list_collection_items(col.collection_id.clone(), Some("music".into()))
+        .expect("music items");
+    assert_eq!(music_only.len(), 1);
+    assert_eq!(music_only[0].title, "Idol");
+
+    // Reorder items: movie_1, song_1, anime_1
+    engine
+        .reorder_collection_items(
+            col.collection_id.clone(),
+            vec!["movie_1".into(), "song_1".into(), "anime_1".into()],
+        )
+        .expect("reorder");
+    let reordered = engine
+        .list_collection_items(col.collection_id.clone(), None)
+        .expect("list reordered");
+    assert_eq!(reordered[0].media_id, "movie_1");
+    assert_eq!(reordered[1].media_id, "song_1");
+    assert_eq!(reordered[2].media_id, "anime_1");
+
+    // Remove item & delete collection (cascade)
+    engine
+        .remove_collection_item(col.collection_id.clone(), "song_1".into())
+        .expect("remove");
+    assert_eq!(
+        engine
+            .list_collection_items(col.collection_id.clone(), None)
+            .expect("after remove")
+            .len(),
+        2
+    );
+    engine
+        .delete_collection(col.collection_id.clone())
+        .expect("delete");
+    assert!(engine.list_collections(None).expect("empty").is_empty());
+}

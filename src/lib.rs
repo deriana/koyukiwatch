@@ -3,6 +3,7 @@ pub mod db;
 pub mod download;
 pub mod error;
 pub mod home;
+pub mod library;
 pub mod metadata;
 pub mod models;
 pub mod music;
@@ -17,10 +18,11 @@ use std::time::Duration;
 use db::Database;
 use error::CoreError;
 use models::{
-    ArtistDetail, BatchPackage, CollectionItem, DownloadJob, EpisodeStreamInfo, GenreItem,
-    HomeCardItem, HomeFeed, LocalSubtitle, LyricsResult, MediaDetailResponse, MediaItem,
-    MetadataDetail, MusicHomeFeed, MusicStreamResult, MusicTrack, PlaybackTarget, ScheduleDay,
-    ScrapingSource, SeasonItem, SourcePingResult, StreamSource, WatchHistoryItem,
+    AddCollectionItemInput, ArtistDetail, BatchPackage, CollectionItem, CollectionItemEntry,
+    CollectionSummary, DownloadJob, EpisodeStreamInfo, GenreItem, HomeCardItem, HomeFeed,
+    LocalSubtitle, LyricsResult, MediaDetailResponse, MediaItem, MetadataDetail, MusicHomeFeed,
+    MusicStreamResult, MusicTrack, PlaybackTarget, ScheduleDay, ScrapingSource, SeasonItem,
+    SourcePingResult, StreamSource, WatchHistoryItem,
 };
 use scraper::generic::GenericHtmlProvider;
 use scraper::MediaProvider;
@@ -173,6 +175,81 @@ impl CoreEngine {
         file_path: String,
     ) -> Result<String, CoreError> {
         subtitle::attach_local_subtitle(&self.db, &media_id, &ep_id, &lang, &file_path)
+    }
+
+    // --- Feature 1: Unified Collections / Playlists ---
+
+    pub fn list_collections(
+        &self,
+        kind: Option<String>,
+    ) -> Result<Vec<CollectionSummary>, CoreError> {
+        library::collections::list_collections(&self.db, kind.as_deref())
+    }
+
+    pub fn create_collection(
+        &self,
+        name: String,
+        description: Option<String>,
+        kind: Option<String>,
+        cover_url: Option<String>,
+    ) -> Result<CollectionSummary, CoreError> {
+        library::collections::create_collection(&self.db, &name, description, kind, cover_url)
+    }
+
+    pub fn update_collection(
+        &self,
+        collection_id: String,
+        name: Option<String>,
+        description: Option<String>,
+        cover_url: Option<String>,
+    ) -> Result<CollectionSummary, CoreError> {
+        library::collections::update_collection(
+            &self.db,
+            &collection_id,
+            name,
+            description,
+            cover_url,
+        )
+    }
+
+    pub fn delete_collection(&self, collection_id: String) -> Result<(), CoreError> {
+        library::collections::delete_collection(&self.db, &collection_id)
+    }
+
+    pub fn list_collection_items(
+        &self,
+        collection_id: String,
+        media_type: Option<String>,
+    ) -> Result<Vec<CollectionItemEntry>, CoreError> {
+        library::collections::list_collection_items(
+            &self.db,
+            &collection_id,
+            media_type.as_deref(),
+        )
+    }
+
+    pub fn add_collection_item(
+        &self,
+        collection_id: String,
+        item: AddCollectionItemInput,
+    ) -> Result<CollectionItemEntry, CoreError> {
+        library::collections::add_collection_item(&self.db, &collection_id, item)
+    }
+
+    pub fn remove_collection_item(
+        &self,
+        collection_id: String,
+        media_id: String,
+    ) -> Result<(), CoreError> {
+        library::collections::remove_collection_item(&self.db, &collection_id, &media_id)
+    }
+
+    pub fn reorder_collection_items(
+        &self,
+        collection_id: String,
+        media_ids: Vec<String>,
+    ) -> Result<(), CoreError> {
+        library::collections::reorder_collection_items(&self.db, &collection_id, &media_ids)
     }
 }
 

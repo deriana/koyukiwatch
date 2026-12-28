@@ -67,3 +67,32 @@ CREATE TABLE IF NOT EXISTS subtitles (
 );
 
 CREATE INDEX IF NOT EXISTS idx_subtitles_media_ep ON subtitles(media_id, episode_id);
+
+CREATE TABLE IF NOT EXISTS collections (
+    collection_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    description TEXT,
+    kind TEXT NOT NULL DEFAULT 'mixed', -- 'mixed' | 'music' | 'anime' | 'film'
+    cover_url TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS collection_items (
+    collection_id TEXT NOT NULL,
+    media_id TEXT NOT NULL,
+    media_type TEXT NOT NULL, -- 'anime' | 'movie' | 'series' | 'music'
+    source_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    subtitle TEXT,
+    thumbnail_url TEXT,
+    page_url TEXT NOT NULL,
+    stream_hint TEXT,
+    position INTEGER NOT NULL DEFAULT 0,
+    added_at INTEGER NOT NULL,
+    PRIMARY KEY (collection_id, media_id),
+    FOREIGN KEY (collection_id) REFERENCES collections(collection_id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_collection_items_order
+    ON collection_items(collection_id, position ASC);
