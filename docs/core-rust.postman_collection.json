@@ -24,6 +24,14 @@
     {
       "key": "downloadId",
       "value": ""
+    },
+    {
+      "key": "folderId",
+      "value": ""
+    },
+    {
+      "key": "localId",
+      "value": ""
     }
   ],
   "item": [
@@ -2235,6 +2243,358 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"media_id\": \"anime_1\",\n  \"episode_id\": \"ep_10\",\n  \"language\": \"id\",\n  \"sub_url\": \"https://example.com/ep10.vtt\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /local/folders \u2014 List registered local media folders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/folders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "folders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/folders \u2014 Register a local folder for auto-detect scanning",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/folders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "folders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"path\": \"D:/Movies\",\n  \"media_type\": \"auto\",\n  \"recursive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/folders/{folder_id} \u2014 Unregister a local folder (files on disk untouched)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/folders/{{folderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "folders",
+                "{{folderId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/folders/{folder_id}/scan \u2014 Scan local folder to auto-detect video/audio + companion subtitles",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/folders/{{folderId}}/scan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "folders",
+                "{{folderId}}",
+                "scan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"auto_match\": false,\n  \"prune_missing\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /local/media \u2014 List or search local media items",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media"
+              ],
+              "query": [
+                {
+                  "key": "media_type",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/media/import \u2014 Import a single local video/audio file by disk path",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file_path\": \"D:/Movies/Inception.2010.1080p.BluRay.mp4\",\n  \"media_type\": \"movie\",\n  \"auto_match\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /local/media/upload \u2014 Upload raw video/audio binary stream into local uploads/ library",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/upload?filename=Inception.2010.1080p.mp4&media_type=movie&auto_match=False",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "upload"
+              ],
+              "query": [
+                {
+                  "key": "filename",
+                  "value": "Inception.2010.1080p.mp4",
+                  "disabled": false
+                },
+                {
+                  "key": "media_type",
+                  "value": "movie",
+                  "disabled": false
+                },
+                {
+                  "key": "auto_match",
+                  "value": "False",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /local/media/{local_id} \u2014 Get single local media item metadata",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/{{localId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "{{localId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PATCH /local/media/{local_id} \u2014 Manually edit local media metadata (title, artist, poster, year, subtitle)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/{{localId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "{{localId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Inception (Director's Cut)\",\n  \"media_type\": \"movie\",\n  \"release_year\": 2010,\n  \"overview\": \"Custom edited synopsis\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/media/{local_id} \u2014 Delete local media entry (optional delete_file=true deletes disk file)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/{{localId}}?delete_file=False",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "{{localId}}"
+              ],
+              "query": [
+                {
+                  "key": "delete_file",
+                  "value": "False",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/media/{local_id}/auto-match \u2014 Auto-search online metadata (TMDB/TVMaze/IMDb/AniList/Deezer) & enrich local item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/{{localId}}/auto-match",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "{{localId}}",
+                "auto-match"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"Inception\",\n  \"media_type\": \"movie\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /local/media/{local_id}/stream \u2014 Stream local video/audio file with HTTP Range (206 Partial Content) seek support",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/{{localId}}/stream",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "{{localId}}",
+                "stream"
+              ]
             }
           }
         }

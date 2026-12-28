@@ -246,6 +246,14 @@ pub fn delete_profile(db: &Database, profile_id: &str) -> Result<(), CoreError> 
             "DELETE FROM search_history WHERE profile_id = ?1",
             [profile_id],
         )?;
+        tx.execute(
+            "DELETE FROM local_folders WHERE profile_id = ?1",
+            [profile_id],
+        )?;
+        tx.execute(
+            "DELETE FROM local_media WHERE profile_id = ?1",
+            [profile_id],
+        )?;
         tx.commit()?;
         Ok(())
     })?;

@@ -1375,3 +1375,110 @@ fn feature8_multi_profile_isolation_and_pin_verification() {
     assert_eq!(engine.list_library(None, None, false).expect("default intact").len(), 1);
     assert!(engine.list_collections(None).expect("default has 0 cols").is_empty());
 }
+
+#[tokio::test]
+async fn feature9_local_media_scan_subtitle_edit_and_prune() {
+    use core_rust::models::UpdateLocalMediaInput;
+
+    let dir = tempdir().expect("tempdir");
+    let media_dir = dir.path().join("my_media");
+    let sub_dir = media_dir.join("anime");
+    std::fs::create_dir_all(&sub_dir).expect("mkdir");
+
+    let movie_path = media_dir.join("Inception.2010.1080p.BluRay.mp4");
+    let movie_sub = media_dir.join("Inception.2010.1080p.BluRay.srt");
+    let anime_path = sub_dir.join("[SubsPlease] Sousou no Frieren - 01 (1080p).mkv");
+    let music_path = media_dir.join("YOASOBI - Idol.mp3");
+
+    std::fs::write(&movie_path, b"FAKE_MP4_MOVIE_DATA").expect("write movie");
+    std::fs::write(&movie_sub, b"1\n00:00:01,000 --> 00:00:02,000\nHello\n").expect("write srt");
+    std::fs::write(&anime_path, b"FAKE_MKV_ANIME_DATA").expect("write anime");
+    std::fs::write(&music_path, b"FAKE_MP3_MUSIC_DATA").expect("write music");
+
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init");
+
+    // 1. Register folder & scan recursively (offline mode: auto_match = false)
+    let folder = engine
+        .add_local_folder(media_dir.to_string_lossy().to_string(), None, true)
+        .expect("add folder");
+    assert_eq!(folder.media_type, "auto");
+
+    let scan = engine
+        .scan_local_folder(folder.folder_id.clone(), false, true)
+        .await
+        .expect("scan folder");
+    assert_eq!(scan.scanned_files, 3);
+    assert_eq!(scan.added_or_updated, 3);
+    assert_eq!(scan.pruned_missing, 0);
+
+    // 2. Verify auto-detected types, smart filename parsing & companion .srt attachment
+    let all = engine.list_local_media(None, None).expect("list all");
+    assert_eq!(all.len(), 3);
+
+    let movie = all
+        .iter()
+        .find(|i| i.extension == "mp4")
+        .expect("movie item");
+    assert_eq!(movie.media_type, "movie");
+    assert_eq!(movie.title, "Inception");
+    assert_eq!(movie.release_year, Some(2010));
+    assert!(
+        movie
+            .subtitle_path
+            .as_deref()
+            .unwrap_or("")
+            .ends_with(".srt"),
+        "expected companion .srt auto-attached"
+    );
+
+    let anime = all
+        .iter()
+        .find(|i| i.extension == "mkv")
+        .expect("anime item");
+    assert_eq!(anime.media_type, "anime");
+    assert!(anime.title.to_lowercase().contains("frieren"));
+    assert_eq!(anime.episode_label.as_deref(), Some("Episode 01"));
+
+    let music = all
+        .iter()
+        .find(|i| i.extension == "mp3")
+        .expect("music item");
+    assert_eq!(music.media_type, "music");
+    assert_eq!(music.artist.as_deref(), Some("YOASOBI"));
+    assert_eq!(music.title, "Idol");
+
+    // 3. Manual metadata edit + search filter
+    let edited = engine
+        .update_local_media(
+            movie.local_id.clone(),
+            UpdateLocalMediaInput {
+                title: Some("Inception (IMAX Remaster)".into()),
+                media_type: None,
+                artist: None,
+                album: None,
+                episode_label: None,
+                overview: Some("Dream heist sci-fi thriller".into()),
+                poster_url: Some("https://img.test/inception.jpg".into()),
+                release_year: Some(2010),
+                subtitle_path: None,
+            },
+        )
+        .expect("edit movie");
+    assert_eq!(edited.title, "Inception (IMAX Remaster)");
+    assert_eq!(edited.metadata_provider.as_deref(), Some("manual"));
+
+    let filtered = engine
+        .list_local_media(Some("movie".into()), Some("IMAX".into()))
+        .expect("search local");
+    assert_eq!(filtered.len(), 1);
+
+    // 4. Delete one physical file and rescan with prune_missing = true
+    std::fs::remove_file(&music_path).expect("remove mp3");
+    let rescan = engine
+        .scan_local_folder(folder.folder_id.clone(), false, true)
+        .await
+        .expect("rescan");
+    assert_eq!(rescan.scanned_files, 2);
+    assert_eq!(rescan.pruned_missing, 1);
+    assert_eq!(engine.list_local_media(None, None).expect("after prune").len(), 2);
+}

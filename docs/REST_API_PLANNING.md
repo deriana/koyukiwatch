@@ -104,6 +104,15 @@
 | `GET` | `/api/v1/local/subtitles` | `media_id`, `episode_id` | Daftar subtitle terdaftar |
 | `POST` | `/api/v1/local/subtitles/local` | `{ media_id, episode_id, language, file_path }` | Pasang `.srt`/`.vtt` lokal |
 | `POST` | `/api/v1/local/subtitles/download` | `{ media_id, episode_id, language, sub_url }` | Unduh `.srt`/`.vtt` eksternal |
+| `GET` / `POST` | `/api/v1/local/folders` | `{ path, media_type?, recursive? }` | Daftar & daftarkan folder lokal untuk auto-detect scan (`auto`/`movie`/`series`/`anime`/`music`) |
+| `DELETE` | `/api/v1/local/folders/{folder_id}` | — | Hapus folder dari daftar pantauan (file di disk tetap aman) |
+| `POST` | `/api/v1/local/folders/{folder_id}/scan` | `{ auto_match?, prune_missing? }` | Scan rekursif video/audio lokal + auto-deteksi subtitle `.srt`/`.vtt` pendamping & opsional auto-match metadata |
+| `GET` | `/api/v1/local/media` | `media_type?`, `q?` | Daftar & cari koleksi file media lokal |
+| `POST` | `/api/v1/local/media/import` | `{ file_path, media_type?, auto_match? }` | Import 1 file video/audio lokal dari path disk |
+| `POST` | `/api/v1/local/media/upload` | Query `filename`, `media_type?`, `auto_match?` + raw binary body | Upload file video/audio lokal (streaming O(1) RAM ke `uploads/`) lalu otomatis terindeks |
+| `GET` / `PATCH` / `DELETE` | `/api/v1/local/media/{local_id}` | `UpdateLocalMediaInput` / `delete_file=false\|true` | Detail, edit manual metadata (judul, poster, sinopsis, artist, tahun, subtitle), & hapus entri (opsional hapus file fisik) |
+| `POST` | `/api/v1/local/media/{local_id}/auto-match` | `{ query?, media_type? }` | Auto-search & isi metadata online (TMDB/TVMaze/IMDb/AniList/Deezer+LRCLIB) untuk file lokal |
+| `GET` | `/api/v1/local/media/{local_id}/stream` | Header `Range: bytes=start-end` | Stream video/audio lokal dengan dukungan HTTP Range (`206 Partial Content`) untuk seek player HTML5/TV |
 
 ---
 
@@ -131,4 +140,4 @@
     ```bash
     npx openapi-typescript http://127.0.0.1:8787/api/v1/system/openapi.json -o src/types/api.d.ts
     ```
-- **Postman / Bruno Collection v2.1**: Import `docs/core-rust.postman_collection.json` (6 folder, 84 request siap tes dengan variabel `{{baseUrl}}`).
+- **Postman / Bruno Collection v2.1**: Import `docs/core-rust.postman_collection.json` (6 folder, 96 request siap tes dengan variabel `{{baseUrl}}`).

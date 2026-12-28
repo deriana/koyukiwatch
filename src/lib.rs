@@ -20,10 +20,11 @@ use error::CoreError;
 use models::{
     AddCollectionItemInput, ArtistDetail, BackupImportSummary, BatchPackage, CacheCleanResult,
     CollectionItem, CollectionItemEntry, CollectionSummary, DownloadJob, EpisodeStreamInfo,
-    GenreItem, HomeCardItem, HomeFeed, LibraryItem, LocalSubtitle, LyricsResult,
-    MediaDetailResponse, MediaItem, MetadataDetail, MusicHomeFeed, MusicStreamResult, MusicTrack,
-    PlaybackTarget, ProfileInfo, QueueItem, QueueItemInput, SaveWatchHistoryInput, ScheduleDay,
-    ScrapingSource, SearchHistoryEntry, SeasonItem, SourcePingResult, StorageSummary, StreamSource,
+    GenreItem, HomeCardItem, HomeFeed, LibraryItem, LocalMediaFolder, LocalMediaItem,
+    LocalScanSummary, LocalSubtitle, LyricsResult, MediaDetailResponse, MediaItem, MetadataDetail,
+    MusicHomeFeed, MusicStreamResult, MusicTrack, PlaybackTarget, ProfileInfo, QueueItem,
+    QueueItemInput, SaveWatchHistoryInput, ScheduleDay, ScrapingSource, SearchHistoryEntry,
+    SeasonItem, SourcePingResult, StorageSummary, StreamSource, UpdateLocalMediaInput,
     UpsertLibraryItemInput, WatchHistoryItem,
 };
 use scraper::generic::GenericHtmlProvider;
@@ -74,6 +75,7 @@ impl CoreEngine {
         std::fs::create_dir_all(&root)?;
         std::fs::create_dir_all(root.join("downloads"))?;
         std::fs::create_dir_all(root.join("subtitles"))?;
+        std::fs::create_dir_all(root.join("uploads"))?;
 
         let db = Database::init(&root)?;
         config::defaults::seed_defaults(&db)?;
@@ -429,6 +431,53 @@ impl CoreEngine {
     pub fn delete_profile(&self, profile_id: String) -> Result<(), CoreError> {
         library::profiles::delete_profile(&self.db, &profile_id)
     }
+
+    // --- Feature 9: Local Media Auto-Detect, Import, Edit & Auto-Match ---
+
+    pub fn add_local_folder(
+        &self,
+        path: String,
+        media_type: Option<String>,
+        recursive: bool,
+    ) -> Result<LocalMediaFolder, CoreError> {
+        library::local_media::add_local_folder(&self.db, &path, media_type.as_deref(), recursive)
+    }
+
+    pub fn list_local_folders(&self) -> Result<Vec<LocalMediaFolder>, CoreError> {
+        library::local_media::list_local_folders(&self.db)
+    }
+
+    pub fn remove_local_folder(&self, folder_id: String) -> Result<(), CoreError> {
+        library::local_media::remove_local_folder(&self.db, &folder_id)
+    }
+
+    pub fn list_local_media(
+        &self,
+        media_type: Option<String>,
+        query: Option<String>,
+    ) -> Result<Vec<LocalMediaItem>, CoreError> {
+        library::local_media::list_local_media(&self.db, media_type.as_deref(), query.as_deref())
+    }
+
+    pub fn get_local_media(&self, local_id: String) -> Result<LocalMediaItem, CoreError> {
+        library::local_media::get_local_media(&self.db, &local_id)
+    }
+
+    pub fn update_local_media(
+        &self,
+        local_id: String,
+        input: UpdateLocalMediaInput,
+    ) -> Result<LocalMediaItem, CoreError> {
+        library::local_media::update_local_media(&self.db, &local_id, input)
+    }
+
+    pub fn delete_local_media(
+        &self,
+        local_id: String,
+        delete_file_from_disk: bool,
+    ) -> Result<(), CoreError> {
+        library::local_media::delete_local_media(&self.db, &local_id, delete_file_from_disk)
+    }
 }
 
 #[uniffi::export(async_runtime = "tokio")]
@@ -717,6 +766,54 @@ impl CoreEngine {
 
     pub async fn get_artist_info(&self, artist_name: String) -> Result<ArtistDetail, CoreError> {
         music::get_artist_info(&self.http_client, &artist_name).await
+    }
+
+    pub async fn scan_local_folder(
+        &self,
+        folder_id: String,
+        auto_match: bool,
+        prune_missing: bool,
+    ) -> Result<LocalScanSummary, CoreError> {
+        library::local_media::scan_local_folder(
+            &self.db,
+            &self.http_client,
+            &folder_id,
+            auto_match,
+            prune_missing,
+        )
+        .await
+    }
+
+    pub async fn import_local_file(
+        &self,
+        file_path: String,
+        media_type: Option<String>,
+        auto_match: bool,
+    ) -> Result<LocalMediaItem, CoreError> {
+        library::local_media::import_local_file(
+            &self.db,
+            &self.http_client,
+            &file_path,
+            media_type.as_deref(),
+            auto_match,
+        )
+        .await
+    }
+
+    pub async fn auto_match_local_media(
+        &self,
+        local_id: String,
+        custom_query: Option<String>,
+        custom_media_type: Option<String>,
+    ) -> Result<LocalMediaItem, CoreError> {
+        library::local_media::auto_match_local_media(
+            &self.db,
+            &self.http_client,
+            &local_id,
+            custom_query.as_deref(),
+            custom_media_type.as_deref(),
+        )
+        .await
     }
 }
 

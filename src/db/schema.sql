@@ -176,3 +176,42 @@ CREATE TABLE IF NOT EXISTS lyrics_cache (
     synced_lyrics TEXT,
     updated_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS local_folders (
+    folder_id TEXT PRIMARY KEY,
+    profile_id TEXT NOT NULL DEFAULT 'default',
+    path TEXT NOT NULL,
+    media_type TEXT NOT NULL DEFAULT 'auto', -- 'auto' | 'movie' | 'series' | 'anime' | 'music'
+    recursive INTEGER NOT NULL DEFAULT 1,
+    last_scanned_at INTEGER,
+    UNIQUE(profile_id, path)
+);
+
+CREATE TABLE IF NOT EXISTS local_media (
+    local_id TEXT PRIMARY KEY,
+    profile_id TEXT NOT NULL DEFAULT 'default',
+    file_path TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    file_size_bytes INTEGER NOT NULL DEFAULT 0,
+    extension TEXT NOT NULL,
+    media_type TEXT NOT NULL, -- 'movie' | 'series' | 'anime' | 'music'
+    title TEXT NOT NULL,
+    clean_title TEXT NOT NULL,
+    artist TEXT,
+    album TEXT,
+    episode_label TEXT,
+    overview TEXT,
+    poster_url TEXT,
+    backdrop_url TEXT,
+    rating REAL,
+    release_year INTEGER,
+    external_id TEXT,
+    metadata_provider TEXT,
+    subtitle_path TEXT,
+    added_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    UNIQUE(profile_id, file_path)
+);
+
+CREATE INDEX IF NOT EXISTS idx_local_media_profile_type
+    ON local_media(profile_id, media_type, updated_at DESC);

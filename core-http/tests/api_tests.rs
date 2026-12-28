@@ -413,3 +413,138 @@ async fn feature8_profiles_rest_and_openapi_endpoint() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(switched["data"]["is_active"], true);
 }
+
+#[tokio::test]
+async fn feature9_rest_local_media_upload_edit_and_range_stream() {
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init engine");
+    let app = core_http::build_router(engine);
+
+    // 1. Upload raw video payload via POST /api/v1/local/media/upload
+    let payload = b"0123456789ABCDEF";
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/local/media/upload?filename=Interstellar.2014.1080p.mp4&media_type=movie")
+                .header("content-type", "application/octet-stream")
+                .body(Body::from(payload.as_slice()))
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    let (status, uploaded) = read_json(resp).await;
+    assert_eq!(status, StatusCode::OK);
+    let local_id = uploaded["data"]["local_id"]
+        .as_str()
+        .expect("local_id")
+        .to_string();
+    let file_path = uploaded["data"]["file_path"]
+        .as_str()
+        .expect("file_path")
+        .to_string();
+    assert_eq!(uploaded["data"]["title"], "Interstellar");
+    assert_eq!(uploaded["data"]["release_year"], 2014);
+    assert!(std::path::Path::new(&file_path).exists());
+
+    // 2. Manual metadata edit via PATCH /api/v1/local/media/{local_id}
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("PATCH")
+                .uri(format!("/api/v1/local/media/{local_id}"))
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"title":"Interstellar (4K Local)","overview":"Space exploration"}"#,
+                ))
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    let (status, edited) = read_json(resp).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(edited["data"]["title"], "Interstellar (4K Local)");
+
+    // 3. Full stream (200 OK)
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/local/media/{local_id}/stream"))
+                .body(Body::empty())
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(
+        resp.headers()
+            .get("content-type")
+            .and_then(|v| v.to_str().ok()),
+        Some("video/mp4")
+    );
+    let full_bytes = resp
+        .into_body()
+        .collect()
+        .await
+        .expect("collect")
+        .to_bytes();
+    assert_eq!(full_bytes.as_ref(), payload);
+
+    // 4. Range stream (206 Partial Content) for seeking
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/local/media/{local_id}/stream"))
+                .header("range", "bytes=2-5")
+                .body(Body::empty())
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    assert_eq!(resp.status(), StatusCode::PARTIAL_CONTENT);
+    assert_eq!(
+        resp.headers()
+            .get("content-range")
+            .and_then(|v| v.to_str().ok()),
+        Some("bytes 2-5/16")
+    );
+    let partial_bytes = resp
+        .into_body()
+        .collect()
+        .await
+        .expect("collect")
+        .to_bytes();
+    assert_eq!(partial_bytes.as_ref(), b"2345");
+
+    // 5. Out-of-bounds Range -> 416 Range Not Satisfiable
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/local/media/{local_id}/stream"))
+                .header("range", "bytes=999-")
+                .body(Body::empty())
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    assert_eq!(resp.status(), StatusCode::RANGE_NOT_SATISFIABLE);
+
+    // 6. Delete local media + physical file on disk
+    let resp = app
+        .oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/v1/local/media/{local_id}?delete_file=true"))
+                .body(Body::empty())
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert!(!std::path::Path::new(&file_path).exists());
+}

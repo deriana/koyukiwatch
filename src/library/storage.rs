@@ -8,6 +8,7 @@ use crate::music::lyrics::parse_lrc;
 /// Summarizes local disk usage across `downloads/`, `subtitles/`, and SQLite files + cache counts.
 pub fn get_storage_summary(db: &Database, data_dir: &Path) -> Result<StorageSummary, CoreError> {
     let (downloads_bytes, downloads_count) = dir_usage(&data_dir.join("downloads"));
+    let (uploads_bytes, _uploads_count) = dir_usage(&data_dir.join("uploads"));
     let (subtitles_bytes, subtitles_count) = dir_usage(&data_dir.join("subtitles"));
 
     let mut db_bytes = 0i64;
@@ -33,7 +34,7 @@ pub fn get_storage_summary(db: &Database, data_dir: &Path) -> Result<StorageSumm
         db_bytes,
         metadata_cache_count,
         lyrics_cache_count,
-        total_bytes: downloads_bytes + subtitles_bytes + db_bytes,
+        total_bytes: downloads_bytes + uploads_bytes + subtitles_bytes + db_bytes,
     })
 }
 
@@ -144,6 +145,10 @@ fn dir_usage(dir: &Path) -> (i64, i64) {
                 if meta.is_file() {
                     bytes += meta.len() as i64;
                     count += 1;
+                } else if meta.is_dir() {
+                    let (sub_b, sub_c) = dir_usage(&entry.path());
+                    bytes += sub_b;
+                    count += sub_c;
                 }
             }
         }

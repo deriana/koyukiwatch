@@ -517,3 +517,63 @@ pub struct ProfileInfo {
     pub created_at: i64,
     pub updated_at: i64,
 }
+
+// --- Local File Import / Auto-Detect Media Library ---
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct LocalMediaFolder {
+    pub folder_id: String,
+    pub path: String,
+    /// "auto" | "movie" | "series" | "anime" | "music"
+    pub media_type: String,
+    pub recursive: bool,
+    pub last_scanned_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct LocalMediaItem {
+    pub local_id: String,
+    pub file_path: String,
+    pub file_name: String,
+    pub file_size_bytes: i64,
+    pub extension: String,
+    /// "movie" | "series" | "anime" | "music"
+    pub media_type: String,
+    pub title: String,
+    pub clean_title: String,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub episode_label: Option<String>,
+    pub overview: Option<String>,
+    pub poster_url: Option<String>,
+    pub backdrop_url: Option<String>,
+    pub rating: Option<f64>,
+    pub release_year: Option<i32>,
+    pub external_id: Option<String>,
+    pub metadata_provider: Option<String>,
+    pub subtitle_path: Option<String>,
+    pub added_at: i64,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct UpdateLocalMediaInput {
+    pub title: Option<String>,
+    pub media_type: Option<String>,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub episode_label: Option<String>,
+    pub overview: Option<String>,
+    pub poster_url: Option<String>,
+    pub release_year: Option<i32>,
+    pub subtitle_path: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct LocalScanSummary {
+    pub folder_id: String,
+    pub scanned_files: i64,
+    pub added_or_updated: i64,
+    pub matched_metadata: i64,
+    pub pruned_missing: i64,
+}

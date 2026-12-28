@@ -4004,6 +4004,677 @@
         }
       }
     },
+    "/api/v1/local/folders": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "List registered local media folders",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Register a local folder for auto-detect scanning",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "path": "D:/Movies",
+                "media_type": "auto",
+                "recursive": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/folders/{folder_id}": {
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Unregister a local folder (files on disk untouched)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{folderId}}"
+          }
+        ]
+      }
+    },
+    "/api/v1/local/folders/{folder_id}/scan": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Scan local folder to auto-detect video/audio + companion subtitles",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{folderId}}"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "auto_match": false,
+                "prune_missing": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/media": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "List or search local media items",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "media_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": ""
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": ""
+          }
+        ]
+      }
+    },
+    "/api/v1/local/media/import": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Import a single local video/audio file by disk path",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "file_path": "D:/Movies/Inception.2010.1080p.BluRay.mp4",
+                "media_type": "movie",
+                "auto_match": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/media/upload": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Upload raw video/audio binary stream into local uploads/ library",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "filename",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Inception.2010.1080p.mp4"
+          },
+          {
+            "name": "media_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "movie"
+          },
+          {
+            "name": "auto_match",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": false
+          }
+        ]
+      }
+    },
+    "/api/v1/local/media/{local_id}": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Get single local media item metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "local_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{localId}}"
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Manually edit local media metadata (title, artist, poster, year, subtitle)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "local_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{localId}}"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "title": "Inception (Director's Cut)",
+                "media_type": "movie",
+                "release_year": 2010,
+                "overview": "Custom edited synopsis"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Delete local media entry (optional delete_file=true deletes disk file)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "local_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{localId}}"
+          },
+          {
+            "name": "delete_file",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": false
+          }
+        ]
+      }
+    },
+    "/api/v1/local/media/{local_id}/auto-match": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Auto-search online metadata (TMDB/TVMaze/IMDb/AniList/Deezer) & enrich local item",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "local_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{localId}}"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "query": "Inception",
+                "media_type": "movie"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/media/{local_id}/stream": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Stream local video/audio file with HTTP Range (206 Partial Content) seek support",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "local_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{localId}}"
+          }
+        ]
+      }
+    },
     "/api/v1/system/health": {
       "get": {
         "tags": [
