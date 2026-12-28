@@ -310,13 +310,19 @@ async fn phase4_title_sanitizer_cache_hit_and_api_fallback() {
         clean_title: "Frieren".to_string(),
         overview: Some("Cached overview".to_string()),
         poster_url: None,
+        backdrop_url: Some("https://image.tmdb.org/t/p/w1280/bg.jpg".to_string()),
         rating: Some(9.1),
         release_year: Some(2023),
+        genres: vec!["Fantasy".to_string()],
+        studios: vec!["Madhouse".to_string()],
+        trailer_youtube_id: Some("yt123".to_string()),
+        credits: vec![],
     };
+    let raw_detail = serde_json::to_string(&detail).expect("serialize detail");
     save_cache_row(
         engine.database(),
         &detail,
-        "{}",
+        &raw_detail,
         now_unix_secs() + 86_400,
     )
     .expect("save cache");
@@ -327,6 +333,11 @@ async fn phase4_title_sanitizer_cache_hit_and_api_fallback() {
         .expect("cache hit should succeed without API key or network");
     assert_eq!(fetched.external_id.as_deref(), Some("tt1234567"));
     assert_eq!(fetched.overview.as_deref(), Some("Cached overview"));
+    assert_eq!(
+        fetched.backdrop_url.as_deref(),
+        Some("https://image.tmdb.org/t/p/w1280/bg.jpg")
+    );
+    assert_eq!(fetched.trailer_youtube_id.as_deref(), Some("yt123"));
 
     // Test Jikan 429 -> AniList GraphQL fallback
     let jikan_429 = spawn_mock_http_server("HTTP/1.1 429 Too Many Requests", "application/json", "{}").await;
@@ -361,10 +372,12 @@ async fn phase4_title_sanitizer_cache_hit_and_api_fallback() {
                 let mut buf = [0u8; 2048];
                 let n = stream.read(&mut buf).await.unwrap_or(0);
                 let req = String::from_utf8_lossy(&buf[..n]);
-                let body = if req.contains("external_ids") {
+                let body = if req.contains("append_to_response") {
+                    r#"{"external_ids":{"imdb_id":"tt9999999"},"genres":[{"name":"Sci-Fi"}],"credits":{"crew":[{"name":"Christopher Nolan","job":"Director"}],"cast":[{"name":"Leonardo DiCaprio","character":"Cobb","profile_path":"/leo.jpg"}]},"videos":{"results":[{"site":"YouTube","type":"Trailer","key":"YoHD9XEInc0"}]}}"#
+                } else if req.contains("external_ids") {
                     r#"{"imdb_id":"tt9999999"}"#
                 } else {
-                    r#"{"results":[{"id":42,"title":"Inception","overview":"Dreams","poster_path":"/p.jpg","vote_average":8.8,"release_date":"2010-07-16"}]}"#
+                    r#"{"results":[{"id":42,"title":"Inception","overview":"Dreams","poster_path":"/p.jpg","backdrop_path":"/b.jpg","vote_average":8.8,"release_date":"2010-07-16"}]}"#
                 };
                 let resp = format!(
                     "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",

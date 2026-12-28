@@ -9,7 +9,7 @@ use uuid::Uuid;
 use crate::config;
 use crate::db::{now_unix_secs, Database};
 use crate::error::CoreError;
-use crate::models::{DownloadJob, PlaybackTarget};
+use crate::models::{DownloadJob, PlaybackTarget, WatchHistoryItem};
 use crate::subtitle;
 
 /// Spawns a background chunked download to `<download_id>.part` and atomically renames on completion.
@@ -185,6 +185,61 @@ pub fn get_download_status(db: &Database, download_id: &str) -> Result<DownloadJ
     })
 }
 
+/// Lists download jobs, optionally filtered by status (e.g., `"completed"`).
+pub fn list_downloads(
+    db: &Database,
+    status_filter: Option<&str>,
+) -> Result<Vec<DownloadJob>, CoreError> {
+    db.with_conn(|conn| {
+        let mut jobs = Vec::new();
+        if let Some(status) = status_filter {
+            let mut stmt = conn.prepare(
+                "SELECT download_id, media_id, episode_id, local_path,
+                        file_size_bytes, downloaded_bytes, status
+                 FROM downloads
+                 WHERE status = ?1
+                 ORDER BY updated_at DESC",
+            )?;
+            let rows = stmt.query_map([status], |row| {
+                Ok(DownloadJob {
+                    download_id: row.get(0)?,
+                    media_id: row.get(1)?,
+                    episode_id: row.get(2)?,
+                    local_path: row.get(3)?,
+                    file_size_bytes: row.get(4)?,
+                    downloaded_bytes: row.get(5)?,
+                    status: row.get(6)?,
+                })
+            })?;
+            for item in rows {
+                jobs.push(item?);
+            }
+        } else {
+            let mut stmt = conn.prepare(
+                "SELECT download_id, media_id, episode_id, local_path,
+                        file_size_bytes, downloaded_bytes, status
+                 FROM downloads
+                 ORDER BY updated_at DESC",
+            )?;
+            let rows = stmt.query_map([], |row| {
+                Ok(DownloadJob {
+                    download_id: row.get(0)?,
+                    media_id: row.get(1)?,
+                    episode_id: row.get(2)?,
+                    local_path: row.get(3)?,
+                    file_size_bytes: row.get(4)?,
+                    downloaded_bytes: row.get(5)?,
+                    status: row.get(6)?,
+                })
+            })?;
+            for item in rows {
+                jobs.push(item?);
+            }
+        }
+        Ok(jobs)
+    })
+}
+
 /// Deletes video file, managed subtitle files (`is_managed_file = 1`), and DB records transactionally.
 pub async fn delete_download(db: &Database, download_id: &str) -> Result<(), CoreError> {
     let (local_path, media_id, episode_id, managed_subs) = db.with_conn(|conn| {
@@ -263,6 +318,48 @@ pub fn save_watch_progress(
                 duration_ms = excluded.duration_ms,
                 updated_at = excluded.updated_at",
             rusqlite::params![media_id, episode_id, pos_ms, dur_ms, now],
+        )?;
+        Ok(())
+    })
+}
+
+/// Lists recent watch history entries ordered by `updated_at DESC`.
+pub fn list_watch_history(db: &Database, limit: u32) -> Result<Vec<WatchHistoryItem>, CoreError> {
+    let cap = if limit == 0 { 20 } else { limit.min(200) };
+    db.with_conn(|conn| {
+        let mut stmt = conn.prepare(
+            "SELECT media_id, episode_id, last_position_ms, duration_ms, updated_at
+             FROM watch_history
+             ORDER BY updated_at DESC
+             LIMIT ?1",
+        )?;
+        let rows = stmt.query_map([cap], |row| {
+            Ok(WatchHistoryItem {
+                media_id: row.get(0)?,
+                episode_id: row.get(1)?,
+                last_position_ms: row.get(2)?,
+                duration_ms: row.get(3)?,
+                updated_at: row.get(4)?,
+            })
+        })?;
+        let mut items = Vec::new();
+        for item in rows {
+            items.push(item?);
+        }
+        Ok(items)
+    })
+}
+
+/// Removes an item from `watch_history`.
+pub fn delete_watch_history(
+    db: &Database,
+    media_id: &str,
+    episode_id: &str,
+) -> Result<(), CoreError> {
+    db.with_conn(|conn| {
+        conn.execute(
+            "DELETE FROM watch_history WHERE media_id = ?1 AND episode_id = ?2",
+            rusqlite::params![media_id, episode_id],
         )?;
         Ok(())
     })

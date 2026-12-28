@@ -14,7 +14,10 @@ use std::time::Duration;
 
 use db::Database;
 use error::CoreError;
-use models::{DownloadJob, MediaItem, MetadataDetail, PlaybackTarget, ScrapingSource, StreamSource};
+use models::{
+    DownloadJob, LocalSubtitle, MediaItem, MetadataDetail, PlaybackTarget, ScrapingSource,
+    StreamSource, WatchHistoryItem,
+};
 use scraper::generic::GenericHtmlProvider;
 use scraper::MediaProvider;
 
@@ -84,6 +87,30 @@ impl CoreEngine {
 
     pub fn get_download_status(&self, download_id: String) -> Result<DownloadJob, CoreError> {
         download::get_download_status(&self.db, &download_id)
+    }
+
+    pub fn list_downloads(&self, status: Option<String>) -> Result<Vec<DownloadJob>, CoreError> {
+        download::list_downloads(&self.db, status.as_deref())
+    }
+
+    pub fn list_watch_history(&self, limit: u32) -> Result<Vec<WatchHistoryItem>, CoreError> {
+        download::list_watch_history(&self.db, limit)
+    }
+
+    pub fn delete_watch_history(
+        &self,
+        media_id: String,
+        episode_id: String,
+    ) -> Result<(), CoreError> {
+        download::delete_watch_history(&self.db, &media_id, &episode_id)
+    }
+
+    pub fn list_subtitles(
+        &self,
+        media_id: String,
+        ep_id: String,
+    ) -> Result<Vec<LocalSubtitle>, CoreError> {
+        subtitle::list_subtitles(&self.db, &media_id, &ep_id)
     }
 
     pub fn resolve_playback(

@@ -2,7 +2,7 @@ use crate::db::{now_unix_secs, Database};
 use crate::error::CoreError;
 use crate::models::ScrapingSource;
 
-/// Returns the initial seed list of scraping sources from PRD Section 5.
+/// Returns the initial seed list of scraping sources updated with verified selectors from `scraping-specs/`.
 pub fn default_sources() -> Vec<ScrapingSource> {
     vec![
         ScrapingSource {
@@ -20,10 +20,10 @@ pub fn default_sources() -> Vec<ScrapingSource> {
             source_id: "src_film_01".to_string(),
             category: "movie".to_string(),
             base_url: "https://z4.idlixku.com".to_string(),
-            search_path_template: "/?s={query}".to_string(),
-            item_selector: None,
-            title_selector: None,
-            link_selector: None,
+            search_path_template: "/search?q={query}".to_string(),
+            item_selector: Some("section.sr-only[aria-label='IDLIX content catalog'] li".to_string()),
+            title_selector: Some("a".to_string()),
+            link_selector: Some("a".to_string()),
             poster_selector: None,
             is_enabled: true,
         },
@@ -36,28 +36,28 @@ pub fn default_sources() -> Vec<ScrapingSource> {
             title_selector: None,
             link_selector: None,
             poster_selector: None,
-            is_enabled: true,
+            is_enabled: false,
         },
         ScrapingSource {
             source_id: "src_anime_01".to_string(),
             category: "anime".to_string(),
             base_url: "https://otakudesu.host".to_string(),
-            search_path_template: "/?s={query}".to_string(),
-            item_selector: None,
-            title_selector: None,
-            link_selector: None,
-            poster_selector: None,
+            search_path_template: "/?s={query}&post_type=anime".to_string(),
+            item_selector: Some("ul.chivsrc > li".to_string()),
+            title_selector: Some("h2 a".to_string()),
+            link_selector: Some("h2 a".to_string()),
+            poster_selector: Some("img".to_string()),
             is_enabled: true,
         },
         ScrapingSource {
             source_id: "src_anime_02".to_string(),
             category: "anime".to_string(),
-            base_url: "https://alqanime.net".to_string(),
-            search_path_template: "/search?q={query}".to_string(),
-            item_selector: None,
-            title_selector: None,
-            link_selector: None,
-            poster_selector: None,
+            base_url: "https://kusonime.com".to_string(),
+            search_path_template: "/?s={query}&post_type=post".to_string(),
+            item_selector: Some("div.kover".to_string()),
+            title_selector: Some("h2.episodeye a".to_string()),
+            link_selector: Some("h2.episodeye a".to_string()),
+            poster_selector: Some("div.thumbz img".to_string()),
             is_enabled: true,
         },
         ScrapingSource {
@@ -69,7 +69,7 @@ pub fn default_sources() -> Vec<ScrapingSource> {
             title_selector: None,
             link_selector: None,
             poster_selector: None,
-            is_enabled: true,
+            is_enabled: false,
         },
     ]
 }

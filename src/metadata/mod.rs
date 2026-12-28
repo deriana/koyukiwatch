@@ -19,7 +19,7 @@ pub fn sanitize_title(raw_title: &str) -> String {
     }
 
     if let Ok(re_junk) = Regex::new(
-        r"(?i)\b(?:1080p|720p|480p|360p|sub\s*indo|subtitle\s+indonesia|batch|web-?dl|bluray|hdtv|x264|x265|hevc|(?:episode|eps?|ep)\s*\d+)\b",
+        r"(?i)\b(?:1080p|720p|480p|360p|sub\s*indo|subtitle\s+indonesia|batch|bd|web-?dl|bluray|hdtv|x264|x265|hevc|(?:episode|eps?|ep)\s*\d+)\b",
     ) {
         cleaned = re_junk.replace_all(&cleaned, " ").into_owned();
     }
@@ -58,12 +58,12 @@ pub async fn fetch_metadata(
     };
 
     match api_res {
-        Ok((detail, raw_json)) => {
-            save_cache_row(db, &detail, &raw_json, now + CACHE_TTL_SECS)?;
+        Ok((detail, _raw_api_json)) => {
+            let serialized = serde_json::to_string(&detail).unwrap_or_else(|_| "{}".to_string());
+            save_cache_row(db, &detail, &serialized, now + CACHE_TTL_SECS)?;
             Ok(detail)
         }
         Err(err) => {
-            // Return stale cache if available when offline or upstream fails
             if let Some((stale_detail, _)) = cached {
                 Ok(stale_detail)
             } else {
@@ -80,12 +80,21 @@ pub fn get_cached_row(
     db.with_conn(|conn| {
         let mut stmt = conn.prepare(
             "SELECT cache_key, provider, external_id, clean_title, overview,
-                    poster_url, rating, release_year, expires_at
+                    poster_url, rating, release_year, raw_json, expires_at
              FROM metadata_cache
              WHERE cache_key = ?1",
         )?;
         let mut rows = stmt.query([cache_key])?;
         if let Some(row) = rows.next()? {
+            let raw_json: Option<String> = row.get(8)?;
+            let expires_at: i64 = row.get(9)?;
+
+            if let Some(ref json_str) = raw_json {
+                if let Ok(full_detail) = serde_json::from_str::<MetadataDetail>(json_str) {
+                    return Ok(Some((full_detail, expires_at)));
+                }
+            }
+
             let detail = MetadataDetail {
                 cache_key: row.get(0)?,
                 provider: row.get(1)?,
@@ -93,10 +102,14 @@ pub fn get_cached_row(
                 clean_title: row.get(3)?,
                 overview: row.get(4)?,
                 poster_url: row.get(5)?,
+                backdrop_url: None,
                 rating: row.get(6)?,
                 release_year: row.get(7)?,
+                genres: Vec::new(),
+                studios: Vec::new(),
+                trailer_youtube_id: None,
+                credits: Vec::new(),
             };
-            let expires_at: i64 = row.get(8)?;
             Ok(Some((detail, expires_at)))
         } else {
             Ok(None)
