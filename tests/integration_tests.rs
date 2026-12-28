@@ -383,3 +383,123 @@ async fn phase4_title_sanitizer_cache_hit_and_api_fallback() {
     assert_eq!(tmdb_meta.external_id.as_deref(), Some("tt9999999"));
     assert_eq!(tmdb_meta.release_year, Some(2010));
 }
+
+#[tokio::test]
+async fn phase5_download_local_first_playback_subtitles_and_clean_delete() {
+    use std::collections::HashMap;
+    use std::path::Path;
+    use std::time::Duration;
+
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init");
+
+    // 1. Mock video file server & managed subtitle server
+    let video_payload = "MOCK_MP4_VIDEO_BYTES_1234567890";
+    let video_url =
+        spawn_mock_http_server("HTTP/1.1 200 OK", "video/mp4", video_payload).await;
+    let sub_url = spawn_mock_http_server(
+        "HTTP/1.1 200 OK",
+        "text/vtt",
+        "WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nHello",
+    )
+    .await;
+
+    // 2. Attach user-provided local subtitle (is_managed_file = 0) and reject invalid ext
+    let local_sub = dir.path().join("external_user.srt");
+    std::fs::write(&local_sub, "1\n00:00:00,000 --> 00:00:01,000\nHi\n").expect("write srt");
+    assert!(engine
+        .attach_local_subtitle("m1".into(), "ep1".into(), "en".into(), "bad.txt".into())
+        .is_err());
+    engine
+        .attach_local_subtitle(
+            "m1".into(),
+            "ep1".into(),
+            "en".into(),
+            local_sub.to_string_lossy().to_string(),
+        )
+        .expect("attach_local_subtitle");
+
+    // 3. Download managed subtitle (is_managed_file = 1)
+    engine
+        .download_subtitle(
+            "m1".into(),
+            "ep1".into(),
+            "id".into(),
+            format!("{sub_url}/sub.vtt"),
+        )
+        .await
+        .expect("download_subtitle");
+
+    // 4. Save watch progress
+    engine
+        .save_watch_progress("m1".into(), "ep1".into(), 45_000, 120_000)
+        .expect("save_watch_progress");
+
+    // 5. Start chunked download and wait for completion
+    let download_id = engine
+        .start_download(
+            "m1".into(),
+            "ep1".into(),
+            format!("{video_url}/video.mp4"),
+            HashMap::new(),
+        )
+        .await
+        .expect("start_download");
+
+    let mut completed_job = None;
+    for _ in 0..40 {
+        let job = engine
+            .get_download_status(download_id.clone())
+            .expect("get_download_status");
+        if job.status == "completed" {
+            completed_job = Some(job);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let job = completed_job.expect("download should complete");
+    assert_eq!(job.downloaded_bytes, video_payload.len() as i64);
+    assert!(Path::new(&job.local_path).exists());
+
+    // 6. Local-First Playback Resolver returns is_local = true + resume_position_ms + 2 subtitles
+    let target = engine
+        .resolve_playback(
+            "m1".into(),
+            "ep1".into(),
+            "https://online.example.com/fallback.mp4".into(),
+        )
+        .expect("resolve_playback");
+    assert!(target.is_local);
+    assert!(target.uri.starts_with("file://"));
+    assert_eq!(target.resume_position_ms, 45_000);
+    assert_eq!(target.subtitles.len(), 2);
+
+    // 7. Clean delete removes video file, managed subtitle, and DB rows (keeps user local_sub)
+    let managed_sub_path = target
+        .subtitles
+        .iter()
+        .find(|s| s.language == "id")
+        .expect("managed sub")
+        .local_path
+        .clone();
+    engine
+        .delete_download(download_id.clone())
+        .await
+        .expect("delete_download");
+
+    assert!(!Path::new(&job.local_path).exists());
+    assert!(!Path::new(&managed_sub_path).exists());
+    assert!(local_sub.exists(), "user-attached subtitle must not be deleted");
+    assert!(engine.get_download_status(download_id).is_err());
+
+    // 8. After delete, resolve_playback falls back to online stream
+    let fallback = engine
+        .resolve_playback(
+            "m1".into(),
+            "ep1".into(),
+            "https://online.example.com/fallback.mp4".into(),
+        )
+        .expect("fallback");
+    assert!(!fallback.is_local);
+    assert_eq!(fallback.uri, "https://online.example.com/fallback.mp4");
+}

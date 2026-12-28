@@ -1,17 +1,20 @@
 pub mod config;
 pub mod db;
+pub mod download;
 pub mod error;
 pub mod metadata;
 pub mod models;
 pub mod scraper;
+pub mod subtitle;
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
 use db::Database;
 use error::CoreError;
-use models::{MediaItem, MetadataDetail, ScrapingSource, StreamSource};
+use models::{DownloadJob, MediaItem, MetadataDetail, PlaybackTarget, ScrapingSource, StreamSource};
 use scraper::generic::GenericHtmlProvider;
 use scraper::MediaProvider;
 
@@ -78,6 +81,39 @@ impl CoreEngine {
     pub fn list_sources(&self) -> Result<Vec<ScrapingSource>, CoreError> {
         config::list_sources(&self.db)
     }
+
+    pub fn get_download_status(&self, download_id: String) -> Result<DownloadJob, CoreError> {
+        download::get_download_status(&self.db, &download_id)
+    }
+
+    pub fn resolve_playback(
+        &self,
+        media_id: String,
+        ep_id: String,
+        fallback_stream: String,
+    ) -> Result<PlaybackTarget, CoreError> {
+        download::resolve_playback(&self.db, &media_id, &ep_id, &fallback_stream)
+    }
+
+    pub fn save_watch_progress(
+        &self,
+        media_id: String,
+        ep_id: String,
+        pos_ms: i64,
+        dur_ms: i64,
+    ) -> Result<(), CoreError> {
+        download::save_watch_progress(&self.db, &media_id, &ep_id, pos_ms, dur_ms)
+    }
+
+    pub fn attach_local_subtitle(
+        &self,
+        media_id: String,
+        ep_id: String,
+        lang: String,
+        file_path: String,
+    ) -> Result<String, CoreError> {
+        subtitle::attach_local_subtitle(&self.db, &media_id, &ep_id, &lang, &file_path)
+    }
 }
 
 #[uniffi::export(async_runtime = "tokio")]
@@ -117,6 +153,48 @@ impl CoreEngine {
         category: String,
     ) -> Result<MetadataDetail, CoreError> {
         metadata::fetch_metadata(&self.db, &self.http_client, &raw_title, &category).await
+    }
+
+    pub async fn start_download(
+        &self,
+        media_id: String,
+        ep_id: String,
+        stream_url: String,
+        headers: HashMap<String, String>,
+    ) -> Result<String, CoreError> {
+        download::start_download(
+            &self.db,
+            &self.http_client,
+            &self.data_dir,
+            &media_id,
+            &ep_id,
+            &stream_url,
+            headers,
+        )
+        .await
+    }
+
+    pub async fn delete_download(&self, download_id: String) -> Result<(), CoreError> {
+        download::delete_download(&self.db, &download_id).await
+    }
+
+    pub async fn download_subtitle(
+        &self,
+        media_id: String,
+        ep_id: String,
+        lang: String,
+        sub_url: String,
+    ) -> Result<String, CoreError> {
+        subtitle::download_subtitle(
+            &self.db,
+            &self.http_client,
+            &self.data_dir,
+            &media_id,
+            &ep_id,
+            &lang,
+            &sub_url,
+        )
+        .await
     }
 }
 
