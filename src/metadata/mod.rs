@@ -1,4 +1,5 @@
 pub mod anime;
+pub mod free_movie;
 pub mod tmdb;
 
 use regex::Regex;
@@ -49,12 +50,32 @@ pub async fn fetch_metadata(
     let api_res = if normalized_cat == "anime" {
         anime::fetch_anime_metadata(client, &clean_title, &cache_key).await
     } else {
-        let api_key = config::get_setting(db, "tmdb_api_key")?
-            .filter(|k| !k.trim().is_empty())
-            .ok_or_else(|| CoreError::Config {
-                msg: "Missing 'tmdb_api_key' in settings".to_string(),
-            })?;
-        tmdb::fetch_tmdb_metadata(client, &api_key, &clean_title, &normalized_cat, &cache_key).await
+        let tmdb_key = config::get_setting(db, "tmdb_api_key")?
+            .filter(|k| !k.trim().is_empty());
+
+        if let Some(api_key) = tmdb_key {
+            match tmdb::fetch_tmdb_metadata(client, &api_key, &clean_title, &normalized_cat, &cache_key).await {
+                Ok(res) => Ok(res),
+                Err(_) => {
+                    free_movie::fetch_free_movie_or_series_metadata(
+                        client,
+                        &clean_title,
+                        &normalized_cat,
+                        &cache_key,
+                    )
+                    .await
+                }
+            }
+        } else {
+            // Zero-API-key automatic fallback: TVMaze (series + cast/photos) & IMDb public suggestion CDN (movies)
+            free_movie::fetch_free_movie_or_series_metadata(
+                client,
+                &clean_title,
+                &normalized_cat,
+                &cache_key,
+            )
+            .await
+        }
     };
 
     match api_res {
