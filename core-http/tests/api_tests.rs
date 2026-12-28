@@ -337,3 +337,79 @@ async fn features2_to_7_rest_library_queue_search_storage_and_backup() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(imported["data"]["library_imported"], 1);
 }
+
+#[tokio::test]
+async fn feature8_profiles_rest_and_openapi_endpoint() {
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init engine");
+    let app = core_http::build_router(engine);
+
+    // 1. OpenAPI 3.1 endpoint serves valid spec
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/system/openapi.json")
+                .body(Body::empty())
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    let (status, spec) = read_json(resp).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(spec["openapi"], "3.1.0");
+    assert!(spec["paths"]["/api/v1/music/lyrics"].is_object());
+
+    // 2. Create PIN-protected profile + switch via REST
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/local/profiles")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"name":"Kids TV","pin":"4321","is_kids":true}"#,
+                ))
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    let (status, created) = read_json(resp).await;
+    assert_eq!(status, StatusCode::OK);
+    let pid = created["data"]["profile_id"]
+        .as_str()
+        .expect("pid")
+        .to_string();
+
+    // Wrong PIN -> 400
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/api/v1/local/profiles/{pid}/switch"))
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"pin":"0000"}"#))
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+
+    // Right PIN -> 200
+    let resp = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/api/v1/local/profiles/{pid}/switch"))
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"pin":"4321"}"#))
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    let (status, switched) = read_json(resp).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(switched["data"]["is_active"], true);
+}

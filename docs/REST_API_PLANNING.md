@@ -93,8 +93,11 @@
 | `GET` / `POST` / `DELETE` | `/api/v1/local/search-history` | `scope?`, `limit=15`, `query?` | Unified Search History lintas modul |
 | `GET` | `/api/v1/local/storage` | — | Ringkasan pemakaian disk + jumlah cache metadata & lirik offline |
 | `POST` | `/api/v1/local/storage/clean-cache` | — | Hapus metadata cache kedaluwarsa + SQLite `VACUUM` |
-| `GET` | `/api/v1/local/backup/export` | — | Export seluruh data user (non-secret) ke 1 JSON |
-| `POST` | `/api/v1/local/backup/import` | `{ backup_json, merge? }` | Import/restore backup JSON antar perangkat secara atomik |
+| `GET` / `POST` | `/api/v1/local/backup/export` & `/import` | `{ backup_json, merge? }` | Export & import/restore backup JSON antar perangkat secara atomik |
+| `GET` / `POST` | `/api/v1/local/profiles` | `{ name, avatar_color?, pin?, is_kids? }` | List & buat profil lokal (isolasi data per profil) |
+| `GET` | `/api/v1/local/profiles/active` | — | Profil yang sedang aktif |
+| `PATCH` / `DELETE` | `/api/v1/local/profiles/{id}` | `{ name?, avatar_color?, pin?, is_kids? }` | Edit / hapus profil non-default |
+| `POST` | `/api/v1/local/profiles/{id}/switch` | `{ pin? }` | Pindah profil aktif (verifikasi PIN bila ada) |
 | `POST` | `/api/v1/local/playback/resolve` | `{ media_id, episode_id, fallback_stream }` | Local-first playback resolver (`is_local: true` jika ada file offline) |
 | `GET` / `POST` | `/api/v1/local/downloads` | `status?` / `{ media_id, episode_id, stream_url, headers? }` | Daftar & mulai chunked download `.part` → rename |
 | `GET` / `DELETE` | `/api/v1/local/downloads/{download_id}` | — | Status progress & clean delete video + managed subtitle + DB |
@@ -109,6 +112,7 @@
 | Method | Endpoint | Body / Query | Fungsi |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/v1/system/health` | — | Health check engine |
+| `GET` | `/api/v1/system/openapi.json` | — | Serve spesifikasi OpenAPI 3.1.0 JSON secara langsung |
 | `GET` | `/api/v1/system/sources` | — | Daftar semua sumber scraping (anime, film, music) |
 | `GET` | `/api/v1/system/sources/ping` | — | Ping paralel semua sumber (`reachable`, `http_status`, `latency_ms`, `redirected`) |
 | `GET` | `/api/v1/system/sources/{source_id}/ping` | — | Ping 1 sumber tertentu |
@@ -117,3 +121,14 @@
 | `POST` | `/api/v1/system/sources/sync` | `{ config_url }` | Sinkronisasi atomik `remote_config.json` |
 | `GET` | `/api/v1/system/settings/{key}` | — | Baca setting |
 | `PUT` | `/api/v1/system/settings/{key}` | `{ value }` | Simpan/hapus setting |
+
+---
+
+## 8. Dev Tooling untuk Frontend
+
+- **OpenAPI 3.1 Spec**: `docs/openapi.json` (atau langsung via `GET http://127.0.0.1:8787/api/v1/system/openapi.json`)
+  - Generate tipe TypeScript otomatis untuk FE:
+    ```bash
+    npx openapi-typescript http://127.0.0.1:8787/api/v1/system/openapi.json -o src/types/api.d.ts
+    ```
+- **Postman / Bruno Collection v2.1**: Import `docs/core-rust.postman_collection.json` (6 folder, 84 request siap tes dengan variabel `{{baseUrl}}`).

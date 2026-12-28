@@ -1,4 +1,5 @@
 use axum::extract::{Path, State};
+use axum::http::header;
 use axum::response::IntoResponse;
 use axum::routing::{get, patch, post};
 use axum::{Json, Router};
@@ -6,9 +7,12 @@ use serde::Deserialize;
 
 use crate::response::{ok, ok_meta, ApiError, ApiMeta, AppState};
 
+const OPENAPI_SPEC_JSON: &str = include_str!("../../../docs/openapi.json");
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/health", get(health))
+        .route("/openapi.json", get(openapi_spec))
         .route("/sources", get(list_sources))
         .route("/sources/ping", get(ping_all_sources))
         .route("/sources/sync", post(sync_remote_config))
@@ -49,6 +53,13 @@ pub async fn health(State(state): State<AppState>) -> Result<impl IntoResponse, 
         "sources_count": sources.len(),
         "modules": ["anime", "film", "music", "local", "system"],
     })))
+}
+
+async fn openapi_spec() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "application/json; charset=utf-8")],
+        OPENAPI_SPEC_JSON,
+    )
 }
 
 async fn list_sources(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
