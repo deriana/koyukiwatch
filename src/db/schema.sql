@@ -1,0 +1,69 @@
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS scraping_sources (
+    source_id TEXT PRIMARY KEY,
+    category TEXT NOT NULL, -- 'movie' | 'anime' | 'music'
+    base_url TEXT NOT NULL,
+    search_path_template TEXT NOT NULL,
+    item_selector TEXT,
+    title_selector TEXT,
+    link_selector TEXT,
+    poster_selector TEXT,
+    is_enabled INTEGER NOT NULL DEFAULT 1,
+    last_checked_at INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS metadata_cache (
+    cache_key TEXT PRIMARY KEY, -- format: "{category}:{normalized_clean_title}"
+    provider TEXT NOT NULL,     -- 'tmdb' | 'jikan' | 'anilist'
+    external_id TEXT,           -- imdb_id / tmdb_id / mal_id
+    clean_title TEXT NOT NULL,
+    overview TEXT,
+    poster_url TEXT,
+    rating REAL,
+    release_year INTEGER,
+    raw_json TEXT,
+    expires_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS watch_history (
+    media_id TEXT NOT NULL,
+    episode_id TEXT NOT NULL,
+    last_position_ms INTEGER NOT NULL DEFAULT 0,
+    duration_ms INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (media_id, episode_id)
+);
+
+CREATE TABLE IF NOT EXISTS downloads (
+    download_id TEXT PRIMARY KEY,
+    media_id TEXT NOT NULL,
+    episode_id TEXT NOT NULL,
+    local_path TEXT NOT NULL,
+    file_size_bytes INTEGER NOT NULL DEFAULT 0,
+    downloaded_bytes INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL, -- 'queued' | 'downloading' | 'completed' | 'failed'
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_downloads_media_ep ON downloads(media_id, episode_id);
+
+CREATE TABLE IF NOT EXISTS subtitles (
+    sub_id TEXT PRIMARY KEY,
+    media_id TEXT NOT NULL,
+    episode_id TEXT NOT NULL,
+    language TEXT NOT NULL,
+    local_path TEXT NOT NULL,
+    format TEXT NOT NULL, -- 'srt' | 'vtt'
+    is_managed_file INTEGER NOT NULL DEFAULT 0 -- 1 if downloaded by engine (deleted on clean delete)
+);
+
+CREATE INDEX IF NOT EXISTS idx_subtitles_media_ep ON subtitles(media_id, episode_id);
