@@ -516,3 +516,97 @@ async fn phase5_download_local_first_playback_subtitles_and_clean_delete() {
     assert!(!fallback.is_local);
     assert_eq!(fallback.uri, "https://online.example.com/fallback.mp4");
 }
+
+#[test]
+fn stage2_site_parsers_otakudesu_kusonime_and_idlix() {
+    use core_rust::scraper::{idlix, kusonime, otakudesu};
+
+    // 1. Otakudesu: home, schedule, genre, detail, episode streams
+    let otaku_home = r#"
+        <div class="venz"><ul>
+            <li><div class="detpost"><div class="epz">Episode 7</div><div class="epztipe">Minggu</div><div class="newnime">28 Des</div>
+                <div class="thumb"><a href="/anime/spirit-circle/"><div class="thumbz"><img src="/img/sc.jpg"/><h2 class="jdlflm">Spirit Circle</h2></div></a></div>
+            </div></li>
+        </ul></div>
+        <div class="venz"><ul>
+            <li><div class="detpost"><div class="epz">12 Episode</div><div class="epztipe">8.5</div><div class="newnime">20 Des</div>
+                <div class="thumb"><a href="/anime/frieren/"><div class="thumbz"><img src="/img/fr.jpg"/><h2 class="jdlflm">Frieren</h2></div></a></div>
+            </div></li>
+        </ul></div>
+    "#;
+    let (ongoing, complete) =
+        otakudesu::parse_home_sections(otaku_home, "https://otakudesu.host", "src_anime_01");
+    assert_eq!(ongoing.len(), 1);
+    assert_eq!(ongoing[0].raw_title, "Spirit Circle");
+    assert_eq!(ongoing[0].badge.as_deref(), Some("Episode 7"));
+    assert_eq!(complete.len(), 1);
+    assert_eq!(complete[0].raw_title, "Frieren");
+
+    let otaku_sched = r#"
+        <div class="kglist321"><h2>Senin</h2><ul><li><a href="https://otakudesu.host/anime/majo/">Majo</a></li></ul></div>
+        <div class="kglist321"><h2>Selasa</h2><ul><li><a href="https://otakudesu.host/anime/chii/">Chii</a></li></ul></div>
+    "#;
+    let sched = otakudesu::parse_schedule(otaku_sched, "https://otakudesu.host", "src_anime_01");
+    assert_eq!(sched.len(), 2);
+    assert_eq!(sched[0].day, "Senin");
+    assert_eq!(sched[0].items[0].title, "Majo");
+
+    let otaku_ep = r##"
+        <h1 class="posttl">Frieren Episode 10</h1>
+        <div id="embed_holder"><iframe src="https://desustream.net/embed/123"></iframe></div>
+        <div class="mirrorstream">
+            <ul class="m720p"><li><a href="#" data-content="eyJpZCI6MSwiaSI6MCwicSI6IjcyMHAifQ==" data-default="true">updesu</a></li></ul>
+        </div>
+        <div class="download"><ul><li><strong>Mp4 720p</strong> <a href="https://odfiles.test/1">ODFiles</a></li></ul></div>
+    "##;
+    let ep_info = otakudesu::parse_episode_streams(
+        otaku_ep,
+        "https://otakudesu.host/episode/frieren-10/",
+        "UA",
+    );
+    assert_eq!(
+        ep_info.default_embed_url.as_deref(),
+        Some("https://desustream.net/embed/123")
+    );
+    assert_eq!(ep_info.mirrors.len(), 1);
+    assert!(ep_info.mirrors[0].is_default);
+    assert_eq!(ep_info.download_groups.len(), 1);
+
+    // 2. Kusonime: cards & batch download detail
+    let kuso_detail = r#"
+        <h1 class="jdlz">Sousou no Frieren Season 2 BD Batch</h1>
+        <div class="post-thumb"><img src="https://kusonime.com/poster.webp"/></div>
+        <div class="lexot"><div class="info"><p><b>Score</b>: 8.84</p></div></div>
+        <div id="dl"><div class="smokeddlrh">
+            <div class="smokettlrh">Download Frieren S2 BD</div>
+            <div class="smokeurlrh"><strong>1080P</strong> <a href="https://drive.test/1">Google Drive</a> | <a href="https://pixeldrain.test/1">Pixeldrain</a></div>
+            <div class="smokeurlrh"><strong>Subtitle</strong> <a href="https://drive.test/sub">Google Drive</a></div>
+        </div></div>
+    "#;
+    let k_det = kusonime::parse_detail_and_batch(
+        kuso_detail,
+        "https://kusonime.com/frieren-s2-batch/",
+        "src_anime_02",
+    );
+    assert_eq!(k_det.batch_packages.len(), 1);
+    assert_eq!(k_det.batch_packages[0].qualities.len(), 2);
+    assert_eq!(k_det.batch_packages[0].qualities[0].quality, "1080P");
+    assert_eq!(k_det.batch_packages[0].qualities[0].links.len(), 2);
+
+    // 3. IDLIX: home rows & collections JSON-LD
+    let idlix_home = r#"
+        <section class="sr-only" aria-label="IDLIX content catalog">
+            <div><h2>Trending Now</h2><ul><li><a href="/movie/avengers-2026">Avengers</a></li><li><a href="/series/harry-potter-2026">Harry Potter</a></li></ul></div>
+        </section>
+    "#;
+    let rows = idlix::parse_home_rows(idlix_home, "https://z4.idlixku.com", "src_film_01");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].title, "Trending Now");
+    assert_eq!(rows[0].items.len(), 2);
+    assert_eq!(rows[0].items[1].category, "series");
+
+    let idlix_col = r#"<script type="application/ld+json">{"@type":"CollectionPage","mainEntity":{"itemListElement":[{"name":"Marvel","url":"https://z4.idlixku.com/collection/marvel"}]}}</script>"#;
+    let cols = idlix::parse_collections(idlix_col, "https://z4.idlixku.com");
+    assert_eq!(cols.len(), 1);
+    assert_eq!(cols[0].name, "Marvel");
+}

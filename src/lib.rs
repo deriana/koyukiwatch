@@ -2,6 +2,7 @@ pub mod config;
 pub mod db;
 pub mod download;
 pub mod error;
+pub mod home;
 pub mod metadata;
 pub mod models;
 pub mod scraper;
@@ -15,8 +16,9 @@ use std::time::Duration;
 use db::Database;
 use error::CoreError;
 use models::{
-    DownloadJob, LocalSubtitle, MediaItem, MetadataDetail, PlaybackTarget, ScrapingSource,
-    StreamSource, WatchHistoryItem,
+    BatchPackage, CollectionItem, DownloadJob, EpisodeStreamInfo, GenreItem, HomeCardItem,
+    HomeFeed, LocalSubtitle, MediaDetailResponse, MediaItem, MetadataDetail, PlaybackTarget,
+    ScheduleDay, ScrapingSource, SeasonItem, StreamSource, WatchHistoryItem,
 };
 use scraper::generic::GenericHtmlProvider;
 use scraper::MediaProvider;
@@ -220,6 +222,145 @@ impl CoreEngine {
             &ep_id,
             &lang,
             &sub_url,
+        )
+        .await
+    }
+
+    pub async fn get_home_feed(&self) -> Result<HomeFeed, CoreError> {
+        home::get_home_feed(&self.db, &self.http_client).await
+    }
+
+    pub async fn get_anime_home(&self) -> Result<HomeFeed, CoreError> {
+        home::get_anime_home(&self.db, &self.http_client).await
+    }
+
+    pub async fn get_movies_home(&self) -> Result<HomeFeed, CoreError> {
+        home::get_movies_home(&self.db, &self.http_client).await
+    }
+
+    pub async fn get_anime_schedule(
+        &self,
+        day: Option<String>,
+    ) -> Result<Vec<ScheduleDay>, CoreError> {
+        home::get_anime_schedule(&self.db, &self.http_client, day.as_deref()).await
+    }
+
+    pub async fn get_anime_list_section(
+        &self,
+        section: String,
+        page: u32,
+    ) -> Result<Vec<HomeCardItem>, CoreError> {
+        home::get_anime_list_section(&self.db, &self.http_client, &section, page).await
+    }
+
+    pub async fn get_anime_batch_list(
+        &self,
+        batch_type: Option<String>,
+        page: u32,
+    ) -> Result<Vec<HomeCardItem>, CoreError> {
+        home::get_anime_batch_list(&self.db, &self.http_client, batch_type.as_deref(), page).await
+    }
+
+    pub async fn list_genres(&self, category: Option<String>) -> Result<Vec<GenreItem>, CoreError> {
+        home::list_genres(&self.db, &self.http_client, category.as_deref()).await
+    }
+
+    pub async fn browse_by_genre(
+        &self,
+        slug: String,
+        source_id: Option<String>,
+        category: Option<String>,
+        page: u32,
+    ) -> Result<Vec<HomeCardItem>, CoreError> {
+        home::browse_by_genre(
+            &self.db,
+            &self.http_client,
+            &slug,
+            source_id.as_deref(),
+            category.as_deref(),
+            page,
+        )
+        .await
+    }
+
+    pub async fn list_anime_seasons(&self) -> Result<Vec<SeasonItem>, CoreError> {
+        home::list_anime_seasons(&self.db, &self.http_client).await
+    }
+
+    pub async fn browse_anime_season(
+        &self,
+        slug: String,
+        page: u32,
+    ) -> Result<Vec<HomeCardItem>, CoreError> {
+        home::browse_anime_season(&self.db, &self.http_client, &slug, page).await
+    }
+
+    pub async fn list_movie_catalog(
+        &self,
+        media_type: Option<String>,
+    ) -> Result<Vec<HomeCardItem>, CoreError> {
+        home::list_movie_catalog(&self.db, &self.http_client, media_type.as_deref()).await
+    }
+
+    pub async fn list_movie_collections(&self) -> Result<Vec<CollectionItem>, CoreError> {
+        home::list_movie_collections(&self.db, &self.http_client).await
+    }
+
+    pub async fn get_media_detail(
+        &self,
+        source_id: String,
+        page_url: String,
+        enrich: bool,
+    ) -> Result<MediaDetailResponse, CoreError> {
+        home::get_media_detail(&self.db, &self.http_client, &source_id, &page_url, enrich).await
+    }
+
+    pub async fn get_episode_streams(
+        &self,
+        source_id: String,
+        page_url: String,
+    ) -> Result<EpisodeStreamInfo, CoreError> {
+        home::get_episode_streams(
+            &self.db,
+            &self.http_client,
+            &source_id,
+            &page_url,
+            DEFAULT_USER_AGENT,
+        )
+        .await
+    }
+
+    pub async fn resolve_mirror_stream(
+        &self,
+        source_id: String,
+        data_content: String,
+    ) -> Result<Option<String>, CoreError> {
+        home::resolve_mirror_stream(&self.db, &self.http_client, &source_id, &data_content).await
+    }
+
+    pub async fn get_batch_downloads(
+        &self,
+        source_id: String,
+        page_url: String,
+    ) -> Result<Vec<BatchPackage>, CoreError> {
+        home::get_batch_downloads(&self.db, &self.http_client, &source_id, &page_url).await
+    }
+
+    pub async fn search_all(
+        &self,
+        query: String,
+        category: Option<String>,
+        source_id: Option<String>,
+        page: u32,
+    ) -> Result<Vec<MediaItem>, CoreError> {
+        home::search_all(
+            &self.db,
+            &self.http_client,
+            &query,
+            category.as_deref(),
+            source_id.as_deref(),
+            page,
+            DEFAULT_USER_AGENT,
         )
         .await
     }
