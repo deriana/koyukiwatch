@@ -2,7 +2,7 @@
 
 Halo Ciaran. Ini daftar pekerjaan berikutnya untuk nahiwatch.
 
-Baca dulu [README.md](README.md) untuk cara menjalankan, dan [core-rust/README.md](core-rust/README.md) untuk kontrak API.
+Baca dulu [README.md](README.md) untuk cara menjalankan, [core-rust/README.md](core-rust/README.md) untuk kontrak API, dan [docs/URLS.md](docs/URLS.md) untuk semua URL yang dipakai.
 
 Poin bertanda **(usulan)** boleh diganti atau dilewati. Yang lain adalah permintaan utama.
 

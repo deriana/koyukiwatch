@@ -4,6 +4,7 @@ Aplikasi media lokal untuk anime, film, series, musik, dan file sendiri.
 
 - [`core-rust/`](core-rust): engine Rust dan REST API lokal (`core-http`).
 - [`core-desktop/`](core-desktop): aplikasi desktop, React di dalam Tauri v2.
+- [`docs/URLS.md`](docs/URLS.md): semua URL yang dipakai, per langkah.
 - [`TODO.md`](TODO.md): pekerjaan berikutnya.
 
 ## Menjalankan aplikasi desktop
