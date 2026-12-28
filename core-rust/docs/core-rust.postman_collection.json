@@ -1,0 +1,2870 @@
+{
+  "info": {
+    "name": "core-rust Media Engine API v2",
+    "description": "Ready-to-import Postman/Bruno collection for core-http (Anime, Film & Series, Music, Unified Local, System).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8787/api/v1"
+    },
+    {
+      "key": "collectionId",
+      "value": ""
+    },
+    {
+      "key": "queueId",
+      "value": ""
+    },
+    {
+      "key": "profileId",
+      "value": ""
+    },
+    {
+      "key": "downloadId",
+      "value": ""
+    },
+    {
+      "key": "folderId",
+      "value": ""
+    },
+    {
+      "key": "localId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Top-Level",
+      "item": [
+        {
+          "name": "GET /health \u2014 Health check",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /home \u2014 Unified Netflix-style Home feed",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/home",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "home"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /search \u2014 Global search across sources",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/search?q=frieren&category=all&page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "frieren",
+                  "disabled": false
+                },
+                {
+                  "key": "category",
+                  "value": "all",
+                  "disabled": false
+                },
+                {
+                  "key": "source_id",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Anime",
+      "item": [
+        {
+          "name": "GET /anime/home \u2014 Anime Home feed (Ongoing, Complete, Batch)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/home",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "home"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /anime/schedule \u2014 Daily anime release schedule (Senin-Minggu)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/schedule?day=all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "schedule"
+              ],
+              "query": [
+                {
+                  "key": "day",
+                  "value": "all",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /anime/ongoing \u2014 Paginated ongoing anime (Otakudesu)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/ongoing?page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "ongoing"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /anime/complete \u2014 Paginated complete anime (Otakudesu)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/complete?page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "complete"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /anime/batch \u2014 Paginated batch anime (Kusonime)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/batch?type=all&page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "batch"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "all",
+                  "disabled": false
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /anime/seasons \u2014 List anime seasons (Kusonime)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/seasons",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "seasons"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /anime/seasons/{slug} \u2014 Browse anime by season",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/seasons/ova?page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "seasons",
+                "ova"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /anime/genres \u2014 List anime genres",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/genres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "genres"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /anime/genre/{slug} \u2014 Browse anime by genre",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/genre/action?source_id=src_anime_01&page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "genre",
+                "action"
+              ],
+              "query": [
+                {
+                  "key": "source_id",
+                  "value": "src_anime_01",
+                  "disabled": false
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /anime/search \u2014 Search anime",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/search?q=frieren&page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "frieren",
+                  "disabled": false
+                },
+                {
+                  "key": "source_id",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /anime/detail \u2014 Anime detail + episodes/batch + AniList/Jikan credits",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/detail?source_id=src_anime_01&page_url=https://otakudesu.host/anime/sousou-frieren-s2-sub-indo/&enrich=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "detail"
+              ],
+              "query": [
+                {
+                  "key": "source_id",
+                  "value": "src_anime_01",
+                  "disabled": false
+                },
+                {
+                  "key": "page_url",
+                  "value": "https://otakudesu.host/anime/sousou-frieren-s2-sub-indo/",
+                  "disabled": false
+                },
+                {
+                  "key": "enrich",
+                  "value": "true",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /anime/streams \u2014 Direct ad-free MP4 (360p-1080p) + mirrors + download links",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/streams?source_id=src_anime_01&page_url=https://otakudesu.host/episode/snf-s2-episode-10-sub-indo/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "streams"
+              ],
+              "query": [
+                {
+                  "key": "source_id",
+                  "value": "src_anime_01",
+                  "disabled": false
+                },
+                {
+                  "key": "page_url",
+                  "value": "https://otakudesu.host/episode/snf-s2-episode-10-sub-indo/",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /anime/streams/resolve-mirror \u2014 Resolve Otakudesu mirror via admin-ajax",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/streams/resolve-mirror?source_id=src_anime_01&data_content=eyJpZCI6MTk0NTIzLCJpIjowLCJxIjoiNDgwcCJ9",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "streams",
+                "resolve-mirror"
+              ],
+              "query": [
+                {
+                  "key": "source_id",
+                  "value": "src_anime_01",
+                  "disabled": false
+                },
+                {
+                  "key": "data_content",
+                  "value": "eyJpZCI6MTk0NTIzLCJpIjowLCJxIjoiNDgwcCJ9",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /anime/batch-downloads \u2014 Batch download links (Kusonime Direct Pixeldrain/GDrive)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/anime/batch-downloads?source_id=src_anime_02&page_url=https://kusonime.com/frieren-s2-batch-subtitle-indonesia/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "anime",
+                "batch-downloads"
+              ],
+              "query": [
+                {
+                  "key": "source_id",
+                  "value": "src_anime_02",
+                  "disabled": false
+                },
+                {
+                  "key": "page_url",
+                  "value": "https://kusonime.com/frieren-s2-batch-subtitle-indonesia/",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Film & Series",
+      "item": [
+        {
+          "name": "GET /film/home \u2014 Film & Series Home feed (LK21)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/film/home",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "film",
+                "home"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /film/movies \u2014 Latest movies catalog",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/film/movies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "film",
+                "movies"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /film/series \u2014 Latest TV series catalog",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/film/series",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "film",
+                "series"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /film/genres \u2014 List film & series genres",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/film/genres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "film",
+                "genres"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /film/genre/{slug} \u2014 Browse film & series by genre",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/film/genre/action?source_id=src_film_02&page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "film",
+                "genre",
+                "action"
+              ],
+              "query": [
+                {
+                  "key": "source_id",
+                  "value": "src_film_02",
+                  "disabled": false
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /film/collections \u2014 Curated movie collections",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/film/collections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "film",
+                "collections"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /film/search \u2014 Search movies & TV series",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/film/search?q=batman&source_id=src_film_02&page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "film",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "batman",
+                  "disabled": false
+                },
+                {
+                  "key": "source_id",
+                  "value": "src_film_02",
+                  "disabled": false
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /film/detail \u2014 Movie/series detail + episodes + metadata",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/film/detail?source_id=src_film_02&page_url=https://tv2.layarkaca21.dad/o-m-operation-mole-2026/&enrich=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "film",
+                "detail"
+              ],
+              "query": [
+                {
+                  "key": "source_id",
+                  "value": "src_film_02",
+                  "disabled": false
+                },
+                {
+                  "key": "page_url",
+                  "value": "https://tv2.layarkaca21.dad/o-m-operation-mole-2026/",
+                  "disabled": false
+                },
+                {
+                  "key": "enrich",
+                  "value": "true",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /film/streams \u2014 Embed player & Server 1/2/3 tabs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/film/streams?source_id=src_film_02&page_url=https://tv2.layarkaca21.dad/o-m-operation-mole-2026/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "film",
+                "streams"
+              ],
+              "query": [
+                {
+                  "key": "source_id",
+                  "value": "src_film_02",
+                  "disabled": false
+                },
+                {
+                  "key": "page_url",
+                  "value": "https://tv2.layarkaca21.dad/o-m-operation-mole-2026/",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /film/streams/resolve-mirror \u2014 Resolve Server 2/3 (?player=2)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/film/streams/resolve-mirror?source_id=src_film_02&data_content=https://tv2.layarkaca21.dad/o-m-operation-mole-2026/?player=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "film",
+                "streams",
+                "resolve-mirror"
+              ],
+              "query": [
+                {
+                  "key": "source_id",
+                  "value": "src_film_02",
+                  "disabled": false
+                },
+                {
+                  "key": "data_content",
+                  "value": "https://tv2.layarkaca21.dad/o-m-operation-mole-2026/?player=2",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /film/metadata \u2014 Movie/series metadata (TMDB or free TVMaze/IMDb CDN)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/film/metadata?title=Inception&type=movie",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "film",
+                "metadata"
+              ],
+              "query": [
+                {
+                  "key": "title",
+                  "value": "Inception",
+                  "disabled": false
+                },
+                {
+                  "key": "type",
+                  "value": "movie",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Music",
+      "item": [
+        {
+          "name": "GET /music/home \u2014 Music Home (YT Music shelves + SoundCloud picks)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/music/home",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "music",
+                "home"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /music/search \u2014 Search tracks across YouTube Music & SoundCloud",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/music/search?q=YOASOBI Idol&source=all&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "music",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "YOASOBI Idol",
+                  "disabled": false
+                },
+                {
+                  "key": "source",
+                  "value": "all",
+                  "disabled": false
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /music/stream \u2014 Resolve direct HLS/MP3 SoundCloud audio or YT Music embed",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/music/stream?source=soundcloud&track_id=123456&title=Idol&artist=YOASOBI",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "music",
+                "stream"
+              ],
+              "query": [
+                {
+                  "key": "source",
+                  "value": "soundcloud",
+                  "disabled": false
+                },
+                {
+                  "key": "track_id",
+                  "value": "123456",
+                  "disabled": false
+                },
+                {
+                  "key": "stream_hint",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "title",
+                  "value": "Idol",
+                  "disabled": false
+                },
+                {
+                  "key": "artist",
+                  "value": "YOASOBI",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /music/lyrics \u2014 Synced LRC + parsed time_ms lines & plain lyrics (LRCLIB + offline cache)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/music/lyrics?track=Idol&artist=YOASOBI&duration=213",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "music",
+                "lyrics"
+              ],
+              "query": [
+                {
+                  "key": "track",
+                  "value": "Idol",
+                  "disabled": false
+                },
+                {
+                  "key": "artist",
+                  "value": "YOASOBI",
+                  "disabled": false
+                },
+                {
+                  "key": "duration",
+                  "value": "213",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /music/artist \u2014 Musician profile, HD photo, bio, top tracks & albums (Deezer + Wikipedia)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/music/artist?name=YOASOBI",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "music",
+                "artist"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "YOASOBI",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Local (Unified)",
+      "item": [
+        {
+          "name": "GET /local/collections \u2014 List unified playlists/collections",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/collections?kind=all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "collections"
+              ],
+              "query": [
+                {
+                  "key": "kind",
+                  "value": "all",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/collections \u2014 Create playlist/collection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/collections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "collections"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Weekend Mix\",\n  \"description\": \"Anime + Film + OST\",\n  \"kind\": \"mixed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH /local/collections/{id} \u2014 Update collection",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/collections/{{collectionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "collections",
+                "{{collectionId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Mix\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/collections/{id} \u2014 Delete collection",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/collections/{{collectionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "collections",
+                "{{collectionId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /local/collections/{id}/items \u2014 List items in collection",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/collections/{{collectionId}}/items?media_type=all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "collections",
+                "{{collectionId}}",
+                "items"
+              ],
+              "query": [
+                {
+                  "key": "media_type",
+                  "value": "all",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/collections/{id}/items \u2014 Add item (music/film/anime) to collection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/collections/{{collectionId}}/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "collections",
+                "{{collectionId}}",
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": \"song_1\",\n  \"media_type\": \"music\",\n  \"source_id\": \"soundcloud\",\n  \"title\": \"Idol\",\n  \"subtitle\": \"YOASOBI\",\n  \"page_url\": \"https://soundcloud.com/idol\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/collections/{id}/items/{media_id} \u2014 Remove item from collection",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/collections/{{collectionId}}/items/song_1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "collections",
+                "{{collectionId}}",
+                "items",
+                "song_1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT /local/collections/{id}/reorder \u2014 Reorder items in collection",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/collections/{{collectionId}}/reorder",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "collections",
+                "{{collectionId}}",
+                "reorder"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_ids\": [\n    \"song_1\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /local/library \u2014 List unified library & favorites",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/library?media_type=all&status=all&favorite_only=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "library"
+              ],
+              "query": [
+                {
+                  "key": "media_type",
+                  "value": "all",
+                  "disabled": false
+                },
+                {
+                  "key": "status",
+                  "value": "all",
+                  "disabled": false
+                },
+                {
+                  "key": "favorite_only",
+                  "value": "false",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT /local/library \u2014 Upsert library item (status, favorite, rating, notes)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/library",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "library"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": \"anime_1\",\n  \"media_type\": \"anime\",\n  \"source_id\": \"src_anime_01\",\n  \"title\": \"Frieren\",\n  \"page_url\": \"https://otakudesu.host/anime/frieren/\",\n  \"status\": \"active\",\n  \"is_favorite\": true,\n  \"user_rating\": 9.5,\n  \"notes\": \"Great!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /local/library/{media_id}/favorite \u2014 Toggle favorite heart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/library/anime_1/favorite",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "library",
+                "anime_1",
+                "favorite"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_favorite\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/library/{media_id} \u2014 Remove item from library",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/library/anime_1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "library",
+                "anime_1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /local/watch-history \u2014 List Continue Watching / Recently Played / Most Played",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/watch-history?media_type=all&sort=recent&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "watch-history"
+              ],
+              "query": [
+                {
+                  "key": "media_type",
+                  "value": "all",
+                  "disabled": false
+                },
+                {
+                  "key": "sort",
+                  "value": "recent",
+                  "disabled": false
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT /local/watch-history \u2014 Save playback progress & increment play_count",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/watch-history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "watch-history"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": \"anime_1\",\n  \"episode_id\": \"ep_10\",\n  \"position_ms\": 45000,\n  \"duration_ms\": 1440000,\n  \"media_type\": \"anime\",\n  \"source_id\": \"src_anime_01\",\n  \"title\": \"Frieren\",\n  \"page_url\": \"https://otakudesu.host/anime/frieren/\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/watch-history \u2014 Clear playback history (all or by media_type)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/watch-history?media_type=all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "watch-history"
+              ],
+              "query": [
+                {
+                  "key": "media_type",
+                  "value": "all",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/watch-history/{media_id}/{episode_id} \u2014 Delete single history entry",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/watch-history/anime_1/ep_10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "watch-history",
+                "anime_1",
+                "ep_10"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /local/queue \u2014 List unified playback queue (Up Next)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/queue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "queue"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/queue \u2014 Enqueue items (append | play_next | replace)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/queue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "queue"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"append\",\n  \"items\": [\n    {\n      \"media_id\": \"song_1\",\n      \"media_type\": \"music\",\n      \"source_id\": \"soundcloud\",\n      \"title\": \"Idol\",\n      \"page_url\": \"https://soundcloud.com/idol\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/queue \u2014 Clear playback queue",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/queue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "queue"
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/queue/{queue_id} \u2014 Remove single queue item",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/queue/{{queueId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "queue",
+                "{{queueId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /local/search-history \u2014 List search history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/search-history?scope=all&limit=15",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "search-history"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "all",
+                  "disabled": false
+                },
+                {
+                  "key": "limit",
+                  "value": "15",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/search-history \u2014 Record search query",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/search-history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "search-history"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"Frieren\",\n  \"scope\": \"anime\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/search-history \u2014 Delete single search query or clear all",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/search-history?scope=all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "search-history"
+              ],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "scope",
+                  "value": "all",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /local/storage \u2014 Local storage & cache usage summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/storage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "storage"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/storage/clean-cache \u2014 Delete expired metadata cache & VACUUM SQLite",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/storage/clean-cache",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "storage",
+                "clean-cache"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /local/backup/export \u2014 Export local data to backup JSON (excludes API keys)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/backup/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "backup",
+                "export"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/backup/import \u2014 Import backup JSON (merge or replace)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/backup/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "backup",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"backup_json\": \"{}\",\n  \"merge\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /local/profiles \u2014 List local profiles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "profiles"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /local/profiles/active \u2014 Get active profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/profiles/active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "profiles",
+                "active"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/profiles \u2014 Create local profile (with optional PIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "profiles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TV Keluarga\",\n  \"avatar_color\": \"#00AAFF\",\n  \"pin\": \"1234\",\n  \"is_kids\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH /local/profiles/{id} \u2014 Update local profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/profiles/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "profiles",
+                "{{profileId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ruang Tamu\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /local/profiles/{id}/switch \u2014 Switch active profile (verifies PIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/profiles/{{profileId}}/switch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "profiles",
+                "{{profileId}}",
+                "switch"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pin\": \"1234\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/profiles/{id} \u2014 Delete non-default profile & isolated data",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/profiles/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "profiles",
+                "{{profileId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/playback/resolve \u2014 Local-first playback resolver",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/playback/resolve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "playback",
+                "resolve"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": \"anime_1\",\n  \"episode_id\": \"ep_10\",\n  \"fallback_stream\": \"https://pixeldrain.com/api/file/BsCwjhua\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /local/downloads \u2014 List download jobs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/downloads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "downloads"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/downloads \u2014 Start chunked background download",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/downloads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "downloads"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": \"anime_1\",\n  \"episode_id\": \"ep_10\",\n  \"stream_url\": \"https://pixeldrain.com/api/file/BsCwjhua\",\n  \"headers\": {}\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /local/downloads/{download_id} \u2014 Get download status & progress",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/downloads/{{downloadId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "downloads",
+                "{{downloadId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/downloads/{download_id} \u2014 Clean delete video + managed subtitles + DB",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/downloads/{{downloadId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "downloads",
+                "{{downloadId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /local/subtitles \u2014 List subtitles for media/episode",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/subtitles?media_id=anime_1&episode_id=ep_10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "subtitles"
+              ],
+              "query": [
+                {
+                  "key": "media_id",
+                  "value": "anime_1",
+                  "disabled": false
+                },
+                {
+                  "key": "episode_id",
+                  "value": "ep_10",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/subtitles/local \u2014 Attach local .srt/.vtt subtitle",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/subtitles/local",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "subtitles",
+                "local"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": \"anime_1\",\n  \"episode_id\": \"ep_10\",\n  \"language\": \"id\",\n  \"file_path\": \"D:/subs/ep10.srt\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /local/subtitles/download \u2014 Download external .srt/.vtt subtitle",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/subtitles/download",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "subtitles",
+                "download"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": \"anime_1\",\n  \"episode_id\": \"ep_10\",\n  \"language\": \"id\",\n  \"sub_url\": \"https://example.com/ep10.vtt\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /local/folders \u2014 List registered local media folders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/folders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "folders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/folders \u2014 Register a local folder for auto-detect scanning",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/folders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "folders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"path\": \"D:/Movies\",\n  \"media_type\": \"auto\",\n  \"recursive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/folders/{folder_id} \u2014 Unregister a local folder (files on disk untouched)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/folders/{{folderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "folders",
+                "{{folderId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/folders/{folder_id}/scan \u2014 Scan local folder to auto-detect video/audio + companion subtitles",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/folders/{{folderId}}/scan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "folders",
+                "{{folderId}}",
+                "scan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"auto_match\": false,\n  \"prune_missing\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /local/media \u2014 List or search local media items",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media"
+              ],
+              "query": [
+                {
+                  "key": "media_type",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/media/import \u2014 Import a single local video/audio file by disk path",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "import"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file_path\": \"D:/Movies/Inception.2010.1080p.BluRay.mp4\",\n  \"media_type\": \"movie\",\n  \"auto_match\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /local/media/upload \u2014 Upload raw video/audio binary stream into local uploads/ library",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/upload?filename=Inception.2010.1080p.mp4&media_type=movie&auto_match=False",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "upload"
+              ],
+              "query": [
+                {
+                  "key": "filename",
+                  "value": "Inception.2010.1080p.mp4",
+                  "disabled": false
+                },
+                {
+                  "key": "media_type",
+                  "value": "movie",
+                  "disabled": false
+                },
+                {
+                  "key": "auto_match",
+                  "value": "False",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /local/media/{local_id} \u2014 Get single local media item metadata",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/{{localId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "{{localId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PATCH /local/media/{local_id} \u2014 Manually edit local media metadata (title, artist, poster, year, subtitle)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/{{localId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "{{localId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Inception (Director's Cut)\",\n  \"media_type\": \"movie\",\n  \"release_year\": 2010,\n  \"overview\": \"Custom edited synopsis\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /local/media/{local_id} \u2014 Delete local media entry (optional delete_file=true deletes disk file)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/{{localId}}?delete_file=False",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "{{localId}}"
+              ],
+              "query": [
+                {
+                  "key": "delete_file",
+                  "value": "False",
+                  "disabled": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /local/media/{local_id}/auto-match \u2014 Auto-search online metadata (TMDB/TVMaze/IMDb/AniList/Deezer) & enrich local item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/{{localId}}/auto-match",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "{{localId}}",
+                "auto-match"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"Inception\",\n  \"media_type\": \"movie\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /local/media/{local_id}/stream \u2014 Stream local video/audio file with HTTP Range (206 Partial Content) seek support",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/local/media/{{localId}}/stream",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local",
+                "media",
+                "{{localId}}",
+                "stream"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. System",
+      "item": [
+        {
+          "name": "GET /system/health \u2014 Engine health & active modules",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /system/openapi.json \u2014 Serve OpenAPI 3.1 specification JSON",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/openapi.json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system",
+                "openapi.json"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /system/sources \u2014 List all scraping sources",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/sources",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system",
+                "sources"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /system/sources/ping \u2014 Ping all scraping sources concurrently",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/sources/ping",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system",
+                "sources",
+                "ping"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /system/sources/{source_id}/ping \u2014 Ping single scraping source",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/sources/src_film_02/ping",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system",
+                "sources",
+                "src_film_02",
+                "ping"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PATCH /system/sources/{source_id} \u2014 Edit source URL, template, or enabled state",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/sources/src_film_02",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system",
+                "sources",
+                "src_film_02"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"base_url\": \"https://tv2.layarkaca21.dad\",\n  \"is_enabled\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH /system/sources/{source_id}/url \u2014 Edit source base_url only",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/sources/src_film_02/url",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system",
+                "sources",
+                "src_film_02",
+                "url"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"new_url\": \"https://tv2.layarkaca21.dad\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /system/sources/sync \u2014 Sync remote_config.json atomically",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/sources/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system",
+                "sources",
+                "sync"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"config_url\": \"https://raw.githubusercontent.com/user/repo/main/remote_config.json\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /system/settings/{key} \u2014 Read setting value",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/settings/auto_save_redirect",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system",
+                "settings",
+                "auto_save_redirect"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT /system/settings/{key} \u2014 Set or delete setting value",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system/settings/tmdb_api_key",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system",
+                "settings",
+                "tmdb_api_key"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": \"your_optional_tmdb_key\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

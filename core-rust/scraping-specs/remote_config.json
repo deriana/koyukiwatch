@@ -1,0 +1,47 @@
+{
+  "config_version": 3,
+  "updated_at": "2026-12-28T00:00:00Z",
+  "notes": "Activated verified SSR movie/series source src_film_02 (tv2.layarkaca21.dad) alongside src_anime_01 (otakudesu.host) and src_anime_02 (kusonime.com).",
+  "sources": {
+    "src_anime_01": {
+      "category": "anime",
+      "base_url": "https://otakudesu.host",
+      "search_path_template": "/?s={query}&post_type=anime",
+      "item_selector": "ul.chivsrc > li",
+      "title_selector": "h2 a",
+      "link_selector": "h2 a",
+      "poster_selector": "img",
+      "is_enabled": true
+    },
+    "src_anime_02": {
+      "category": "anime",
+      "base_url": "https://kusonime.com",
+      "search_path_template": "/?s={query}&post_type=post",
+      "item_selector": "div.kover",
+      "title_selector": "h2.episodeye a",
+      "link_selector": "h2.episodeye a",
+      "poster_selector": "div.thumbz img",
+      "is_enabled": true
+    },
+    "src_film_02": {
+      "category": "movie",
+      "base_url": "https://tv2.layarkaca21.dad",
+      "search_path_template": "/?s={query}",
+      "item_selector": "article.item-infinite",
+      "title_selector": "h2.entry-title a",
+      "link_selector": "h2.entry-title a",
+      "poster_selector": "div.content-thumbnail img",
+      "is_enabled": true
+    },
+    "src_film_01": {
+      "category": "movie",
+      "base_url": "https://z4.idlixku.com",
+      "search_path_template": "/search?q={query}",
+      "item_selector": "section.sr-only[aria-label='IDLIX content catalog'] li",
+      "title_selector": "a",
+      "link_selector": "a",
+      "poster_selector": null,
+      "is_enabled": false
+    }
+  }
+}

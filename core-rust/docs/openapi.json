@@ -1,0 +1,5175 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "core-rust Local Media Engine REST API",
+    "version": "2.0.0",
+    "description": "Local-first embedded media backend API covering Anime, Film & Series, Music (YT Music + SoundCloud + Synced Lyrics + Artist Info), Unified Local Library/Playlists/History/Queue/Backup/Profiles, and System Diagnostics."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8787",
+      "description": "Local core-http server"
+    }
+  ],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "01. Top-Level"
+        ],
+        "summary": "Health check",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/home": {
+      "get": {
+        "tags": [
+          "01. Top-Level"
+        ],
+        "summary": "Unified Netflix-style Home feed",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "tags": [
+          "01. Top-Level"
+        ],
+        "summary": "Global search across sources",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "frieren"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "all"
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": ""
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": "1"
+          }
+        ]
+      }
+    },
+    "/api/v1/anime/home": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "Anime Home feed (Ongoing, Complete, Batch)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/anime/schedule": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "Daily anime release schedule (Senin-Minggu)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "all"
+          }
+        ]
+      }
+    },
+    "/api/v1/anime/ongoing": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "Paginated ongoing anime (Otakudesu)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": "1"
+          }
+        ]
+      }
+    },
+    "/api/v1/anime/complete": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "Paginated complete anime (Otakudesu)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": "1"
+          }
+        ]
+      }
+    },
+    "/api/v1/anime/batch": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "Paginated batch anime (Kusonime)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "all"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": "1"
+          }
+        ]
+      }
+    },
+    "/api/v1/anime/seasons": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "List anime seasons (Kusonime)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/anime/seasons/{slug}": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "Browse anime by season",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "ova"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": "1"
+          }
+        ]
+      }
+    },
+    "/api/v1/anime/genres": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "List anime genres",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/anime/genre/{slug}": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "Browse anime by genre",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "action"
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "src_anime_01"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": "1"
+          }
+        ]
+      }
+    },
+    "/api/v1/anime/search": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "Search anime",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "frieren"
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": ""
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": "1"
+          }
+        ]
+      }
+    },
+    "/api/v1/anime/detail": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "Anime detail + episodes/batch + AniList/Jikan credits",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "src_anime_01"
+          },
+          {
+            "name": "page_url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "https://otakudesu.host/anime/sousou-frieren-s2-sub-indo/"
+          },
+          {
+            "name": "enrich",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": "true"
+          }
+        ]
+      }
+    },
+    "/api/v1/anime/streams": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "Direct ad-free MP4 (360p-1080p) + mirrors + download links",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "src_anime_01"
+          },
+          {
+            "name": "page_url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "https://otakudesu.host/episode/snf-s2-episode-10-sub-indo/"
+          }
+        ]
+      }
+    },
+    "/api/v1/anime/streams/resolve-mirror": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "Resolve Otakudesu mirror via admin-ajax",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "src_anime_01"
+          },
+          {
+            "name": "data_content",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "eyJpZCI6MTk0NTIzLCJpIjowLCJxIjoiNDgwcCJ9"
+          }
+        ]
+      }
+    },
+    "/api/v1/anime/batch-downloads": {
+      "get": {
+        "tags": [
+          "02. Anime"
+        ],
+        "summary": "Batch download links (Kusonime Direct Pixeldrain/GDrive)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "src_anime_02"
+          },
+          {
+            "name": "page_url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "https://kusonime.com/frieren-s2-batch-subtitle-indonesia/"
+          }
+        ]
+      }
+    },
+    "/api/v1/film/home": {
+      "get": {
+        "tags": [
+          "03. Film & Series"
+        ],
+        "summary": "Film & Series Home feed (LK21)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/film/movies": {
+      "get": {
+        "tags": [
+          "03. Film & Series"
+        ],
+        "summary": "Latest movies catalog",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/film/series": {
+      "get": {
+        "tags": [
+          "03. Film & Series"
+        ],
+        "summary": "Latest TV series catalog",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/film/genres": {
+      "get": {
+        "tags": [
+          "03. Film & Series"
+        ],
+        "summary": "List film & series genres",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/film/genre/{slug}": {
+      "get": {
+        "tags": [
+          "03. Film & Series"
+        ],
+        "summary": "Browse film & series by genre",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "action"
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "src_film_02"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": "1"
+          }
+        ]
+      }
+    },
+    "/api/v1/film/collections": {
+      "get": {
+        "tags": [
+          "03. Film & Series"
+        ],
+        "summary": "Curated movie collections",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/film/search": {
+      "get": {
+        "tags": [
+          "03. Film & Series"
+        ],
+        "summary": "Search movies & TV series",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "batman"
+          },
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "src_film_02"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": "1"
+          }
+        ]
+      }
+    },
+    "/api/v1/film/detail": {
+      "get": {
+        "tags": [
+          "03. Film & Series"
+        ],
+        "summary": "Movie/series detail + episodes + metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "src_film_02"
+          },
+          {
+            "name": "page_url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "https://tv2.layarkaca21.dad/o-m-operation-mole-2026/"
+          },
+          {
+            "name": "enrich",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": "true"
+          }
+        ]
+      }
+    },
+    "/api/v1/film/streams": {
+      "get": {
+        "tags": [
+          "03. Film & Series"
+        ],
+        "summary": "Embed player & Server 1/2/3 tabs",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "src_film_02"
+          },
+          {
+            "name": "page_url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "https://tv2.layarkaca21.dad/o-m-operation-mole-2026/"
+          }
+        ]
+      }
+    },
+    "/api/v1/film/streams/resolve-mirror": {
+      "get": {
+        "tags": [
+          "03. Film & Series"
+        ],
+        "summary": "Resolve Server 2/3 (?player=2)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "src_film_02"
+          },
+          {
+            "name": "data_content",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "https://tv2.layarkaca21.dad/o-m-operation-mole-2026/?player=2"
+          }
+        ]
+      }
+    },
+    "/api/v1/film/metadata": {
+      "get": {
+        "tags": [
+          "03. Film & Series"
+        ],
+        "summary": "Movie/series metadata (TMDB or free TVMaze/IMDb CDN)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "title",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Inception"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "movie"
+          }
+        ]
+      }
+    },
+    "/api/v1/music/home": {
+      "get": {
+        "tags": [
+          "04. Music"
+        ],
+        "summary": "Music Home (YT Music shelves + SoundCloud picks)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/music/search": {
+      "get": {
+        "tags": [
+          "04. Music"
+        ],
+        "summary": "Search tracks across YouTube Music & SoundCloud",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "YOASOBI Idol"
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "all"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": "10"
+          }
+        ]
+      }
+    },
+    "/api/v1/music/stream": {
+      "get": {
+        "tags": [
+          "04. Music"
+        ],
+        "summary": "Resolve direct HLS/MP3 SoundCloud audio or YT Music embed",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "soundcloud"
+          },
+          {
+            "name": "track_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "123456"
+          },
+          {
+            "name": "stream_hint",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": ""
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Idol"
+          },
+          {
+            "name": "artist",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "YOASOBI"
+          }
+        ]
+      }
+    },
+    "/api/v1/music/lyrics": {
+      "get": {
+        "tags": [
+          "04. Music"
+        ],
+        "summary": "Synced LRC + parsed time_ms lines & plain lyrics (LRCLIB + offline cache)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "track",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Idol"
+          },
+          {
+            "name": "artist",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "YOASOBI"
+          },
+          {
+            "name": "duration",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": "213"
+          }
+        ]
+      }
+    },
+    "/api/v1/music/artist": {
+      "get": {
+        "tags": [
+          "04. Music"
+        ],
+        "summary": "Musician profile, HD photo, bio, top tracks & albums (Deezer + Wikipedia)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "YOASOBI"
+          }
+        ]
+      }
+    },
+    "/api/v1/local/collections": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "List unified playlists/collections",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "all"
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Create playlist/collection",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "Weekend Mix",
+                "description": "Anime + Film + OST",
+                "kind": "mixed"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/collections/{id}": {
+      "patch": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Update collection",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{collectionId}}"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "Updated Mix"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Delete collection",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{collectionId}}"
+          }
+        ]
+      }
+    },
+    "/api/v1/local/collections/{id}/items": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "List items in collection",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{collectionId}}"
+          },
+          {
+            "name": "media_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "all"
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Add item (music/film/anime) to collection",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{collectionId}}"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "media_id": "song_1",
+                "media_type": "music",
+                "source_id": "soundcloud",
+                "title": "Idol",
+                "subtitle": "YOASOBI",
+                "page_url": "https://soundcloud.com/idol"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/collections/{id}/items/{media_id}": {
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Remove item from collection",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{collectionId}}"
+          },
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "song_1"
+          }
+        ]
+      }
+    },
+    "/api/v1/local/collections/{id}/reorder": {
+      "put": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Reorder items in collection",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{collectionId}}"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "media_ids": [
+                  "song_1"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/library": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "List unified library & favorites",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "media_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "all"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "all"
+          },
+          {
+            "name": "favorite_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": "false"
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Upsert library item (status, favorite, rating, notes)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "media_id": "anime_1",
+                "media_type": "anime",
+                "source_id": "src_anime_01",
+                "title": "Frieren",
+                "page_url": "https://otakudesu.host/anime/frieren/",
+                "status": "active",
+                "is_favorite": true,
+                "user_rating": 9.5,
+                "notes": "Great!"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/library/{media_id}/favorite": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Toggle favorite heart",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "anime_1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "is_favorite": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/library/{media_id}": {
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Remove item from library",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "anime_1"
+          }
+        ]
+      }
+    },
+    "/api/v1/local/watch-history": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "List Continue Watching / Recently Played / Most Played",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "media_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "all"
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "recent"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": "20"
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Save playback progress & increment play_count",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "media_id": "anime_1",
+                "episode_id": "ep_10",
+                "position_ms": 45000,
+                "duration_ms": 1440000,
+                "media_type": "anime",
+                "source_id": "src_anime_01",
+                "title": "Frieren",
+                "page_url": "https://otakudesu.host/anime/frieren/"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Clear playback history (all or by media_type)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "media_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "all"
+          }
+        ]
+      }
+    },
+    "/api/v1/local/watch-history/{media_id}/{episode_id}": {
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Delete single history entry",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "anime_1"
+          },
+          {
+            "name": "episode_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "ep_10"
+          }
+        ]
+      }
+    },
+    "/api/v1/local/queue": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "List unified playback queue (Up Next)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Enqueue items (append | play_next | replace)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "mode": "append",
+                "items": [
+                  {
+                    "media_id": "song_1",
+                    "media_type": "music",
+                    "source_id": "soundcloud",
+                    "title": "Idol",
+                    "page_url": "https://soundcloud.com/idol"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Clear playback queue",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/local/queue/{queue_id}": {
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Remove single queue item",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "queue_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{queueId}}"
+          }
+        ]
+      }
+    },
+    "/api/v1/local/search-history": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "List search history",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "all"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": "15"
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Record search query",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "query": "Frieren",
+                "scope": "anime"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Delete single search query or clear all",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": ""
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "all"
+          }
+        ]
+      }
+    },
+    "/api/v1/local/storage": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Local storage & cache usage summary",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/local/storage/clean-cache": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Delete expired metadata cache & VACUUM SQLite",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/local/backup/export": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Export local data to backup JSON (excludes API keys)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/local/backup/import": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Import backup JSON (merge or replace)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "backup_json": "{}",
+                "merge": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/profiles": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "List local profiles",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Create local profile (with optional PIN)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "TV Keluarga",
+                "avatar_color": "#00AAFF",
+                "pin": "1234",
+                "is_kids": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/profiles/active": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Get active profile",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/local/profiles/{id}": {
+      "patch": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Update local profile",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{profileId}}"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "Ruang Tamu"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Delete non-default profile & isolated data",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{profileId}}"
+          }
+        ]
+      }
+    },
+    "/api/v1/local/profiles/{id}/switch": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Switch active profile (verifies PIN)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{profileId}}"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "pin": "1234"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/playback/resolve": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Local-first playback resolver",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "media_id": "anime_1",
+                "episode_id": "ep_10",
+                "fallback_stream": "https://pixeldrain.com/api/file/BsCwjhua"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/downloads": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "List download jobs",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": ""
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Start chunked background download",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "media_id": "anime_1",
+                "episode_id": "ep_10",
+                "stream_url": "https://pixeldrain.com/api/file/BsCwjhua",
+                "headers": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/downloads/{download_id}": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Get download status & progress",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "download_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{downloadId}}"
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Clean delete video + managed subtitles + DB",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "download_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{downloadId}}"
+          }
+        ]
+      }
+    },
+    "/api/v1/local/subtitles": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "List subtitles for media/episode",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "anime_1"
+          },
+          {
+            "name": "episode_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "ep_10"
+          }
+        ]
+      }
+    },
+    "/api/v1/local/subtitles/local": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Attach local .srt/.vtt subtitle",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "media_id": "anime_1",
+                "episode_id": "ep_10",
+                "language": "id",
+                "file_path": "D:/subs/ep10.srt"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/subtitles/download": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Download external .srt/.vtt subtitle",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "media_id": "anime_1",
+                "episode_id": "ep_10",
+                "language": "id",
+                "sub_url": "https://example.com/ep10.vtt"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/folders": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "List registered local media folders",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Register a local folder for auto-detect scanning",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "path": "D:/Movies",
+                "media_type": "auto",
+                "recursive": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/folders/{folder_id}": {
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Unregister a local folder (files on disk untouched)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{folderId}}"
+          }
+        ]
+      }
+    },
+    "/api/v1/local/folders/{folder_id}/scan": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Scan local folder to auto-detect video/audio + companion subtitles",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{folderId}}"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "auto_match": false,
+                "prune_missing": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/media": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "List or search local media items",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "media_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": ""
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": ""
+          }
+        ]
+      }
+    },
+    "/api/v1/local/media/import": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Import a single local video/audio file by disk path",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "file_path": "D:/Movies/Inception.2010.1080p.BluRay.mp4",
+                "media_type": "movie",
+                "auto_match": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/media/upload": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Upload raw video/audio binary stream into local uploads/ library",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "filename",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "Inception.2010.1080p.mp4"
+          },
+          {
+            "name": "media_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "movie"
+          },
+          {
+            "name": "auto_match",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": false
+          }
+        ]
+      }
+    },
+    "/api/v1/local/media/{local_id}": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Get single local media item metadata",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "local_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{localId}}"
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Manually edit local media metadata (title, artist, poster, year, subtitle)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "local_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{localId}}"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "title": "Inception (Director's Cut)",
+                "media_type": "movie",
+                "release_year": 2010,
+                "overview": "Custom edited synopsis"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Delete local media entry (optional delete_file=true deletes disk file)",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "local_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{localId}}"
+          },
+          {
+            "name": "delete_file",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": false
+          }
+        ]
+      }
+    },
+    "/api/v1/local/media/{local_id}/auto-match": {
+      "post": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Auto-search online metadata (TMDB/TVMaze/IMDb/AniList/Deezer) & enrich local item",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "local_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{localId}}"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "query": "Inception",
+                "media_type": "movie"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/local/media/{local_id}/stream": {
+      "get": {
+        "tags": [
+          "05. Local (Unified)"
+        ],
+        "summary": "Stream local video/audio file with HTTP Range (206 Partial Content) seek support",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "local_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "{{localId}}"
+          }
+        ]
+      }
+    },
+    "/api/v1/system/health": {
+      "get": {
+        "tags": [
+          "06. System"
+        ],
+        "summary": "Engine health & active modules",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/system/openapi.json": {
+      "get": {
+        "tags": [
+          "06. System"
+        ],
+        "summary": "Serve OpenAPI 3.1 specification JSON",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/system/sources": {
+      "get": {
+        "tags": [
+          "06. System"
+        ],
+        "summary": "List all scraping sources",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/system/sources/ping": {
+      "get": {
+        "tags": [
+          "06. System"
+        ],
+        "summary": "Ping all scraping sources concurrently",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        }
+      }
+    },
+    "/api/v1/system/sources/{source_id}/ping": {
+      "get": {
+        "tags": [
+          "06. System"
+        ],
+        "summary": "Ping single scraping source",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "src_film_02"
+          }
+        ]
+      }
+    },
+    "/api/v1/system/sources/{source_id}": {
+      "patch": {
+        "tags": [
+          "06. System"
+        ],
+        "summary": "Edit source URL, template, or enabled state",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "src_film_02"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "base_url": "https://tv2.layarkaca21.dad",
+                "is_enabled": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/sources/{source_id}/url": {
+      "patch": {
+        "tags": [
+          "06. System"
+        ],
+        "summary": "Edit source base_url only",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "src_film_02"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "new_url": "https://tv2.layarkaca21.dad"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/sources/sync": {
+      "post": {
+        "tags": [
+          "06. System"
+        ],
+        "summary": "Sync remote_config.json atomically",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "config_url": "https://raw.githubusercontent.com/user/repo/main/remote_config.json"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/settings/{key}": {
+      "get": {
+        "tags": [
+          "06. System"
+        ],
+        "summary": "Read setting value",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "auto_save_redirect"
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "06. System"
+        ],
+        "summary": "Set or delete setting value",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "data": {},
+                    "meta": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration / parameters"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "502": {
+            "description": "Upstream network or parse error"
+          }
+        },
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "tmdb_api_key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "value": "your_optional_tmdb_key"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

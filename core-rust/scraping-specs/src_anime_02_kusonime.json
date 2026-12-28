@@ -1,0 +1,74 @@
+{
+  "source_id": "src_anime_02",
+  "name": "Kusonime",
+  "category": "anime",
+  "role": "batch_download",
+  "inspected_at": "2026-12-28",
+  "base_url": "https://kusonime.com",
+  "final_url": "https://kusonime.com/",
+  "redirected": false,
+  "probe_status": {
+    "accessible_via_plain_http": true,
+    "http_status": 200,
+    "server": "cloudflare",
+    "anti_bot_challenge_detected": false,
+    "rendering_mode": "ssr_html_wordpress",
+    "generic_html_provider_compatible": true
+  },
+  "search": {
+    "url_template": "/?s={query}&post_type=post",
+    "fallback_url_template": "/?s={query}",
+    "form_selector": "form#form",
+    "item_selector": "div.kover",
+    "card_selector": "div.kover > div.detpost",
+    "title_selector": "h2.episodeye a",
+    "link_selector": "h2.episodeye a",
+    "link_attribute": "href",
+    "poster_selector": "div.thumbz img",
+    "poster_attribute": "src",
+    "extra_fields": {
+      "genres": "div.content a[rel='tag']"
+    }
+  },
+  "home_latest": {
+    "url": "/",
+    "pagination_url_pattern": "/page/{page}/",
+    "pagination_selector": "div.pagination .wp-pagenavi a.page",
+    "item_selector": "div.kover",
+    "title_selector": "h2.episodeye a",
+    "link_selector": "h2.episodeye a",
+    "poster_selector": "div.thumbz img"
+  },
+  "detail_and_batch_download_page": {
+    "url_pattern": "/{slug}/",
+    "sample_url": "https://kusonime.com/frieren-s2-batch-subtitle-indonesia/",
+    "title_selector": "h1.jdlz",
+    "poster_selector": "div.post-thumb img",
+    "poster_attribute": "src",
+    "metadata_items_selector": "div.lexot div.info p",
+    "batch_download_container": {
+      "wrapper_selector": "div#dl div.smokeddlrh",
+      "batch_title_selector": "div.smokettlrh",
+      "quality_row_selector": "div.smokeurlrh",
+      "quality_label_selector": "strong",
+      "observed_quality_labels": [
+        "360P",
+        "480P",
+        "720P",
+        "1080P",
+        "Subtitle"
+      ],
+      "mirror_link_selector": "a[href]",
+      "observed_hosts": [
+        "Google Sharer (acefile.co)",
+        "Google Drive (drive.usercontent.google.com)",
+        "Pixeldrain",
+        "Terabox",
+        "Hxfileco",
+        "Mega.nz",
+        "Megaup"
+      ],
+      "note": "Kusonime provides direct batch archive download links (RAR/ZIP) and a dedicated Subtitle row per release; it is a batch download source rather than an episode iframe streamer."
+    }
+  }
+}

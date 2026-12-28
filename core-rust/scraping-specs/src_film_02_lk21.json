@@ -1,0 +1,81 @@
+{
+  "source_id": "src_film_02",
+  "name": "LayarKaca21 (LK21)",
+  "category": "movie",
+  "inspected_at": "2026-12-28",
+  "base_url": "https://tv2.layarkaca21.dad",
+  "final_url": "https://tv2.layarkaca21.dad/",
+  "redirected": false,
+  "probe_status": {
+    "accessible_via_plain_http": true,
+    "accessible_via_reqwest_rustls": true,
+    "http_status": 200,
+    "server": "cloudflare",
+    "anti_bot_challenge_detected": false,
+    "rendering_mode": "ssr_html_wordpress_muvipro",
+    "generic_html_provider_compatible": true
+  },
+  "search": {
+    "url_template": "/?s={query}",
+    "form_selector": "form#search-topsearchform-container",
+    "item_selector": "article.item-infinite",
+    "title_selector": "h2.entry-title a",
+    "link_selector": "h2.entry-title a",
+    "link_attribute": "href",
+    "poster_selector": "div.content-thumbnail img",
+    "poster_attribute": "src",
+    "extra_fields": {
+      "rating": "div.gmr-rating-item",
+      "quality": "div.gmr-quality-item",
+      "duration": "div.gmr-duration-item",
+      "genres_and_country": "div.gmr-movie-on a"
+    }
+  },
+  "home_sections": {
+    "url": "/",
+    "module_rows": {
+      "container_selector": "div.home-widget",
+      "title_selector": "h3.homemodule-title",
+      "observed_titles": [
+        "Upload Terupdate",
+        "Serial Terbaru",
+        "Episode Terbaru"
+      ],
+      "item_selector": "div.gmr-item-modulepost",
+      "link_selector": "a[href]",
+      "poster_selector": "img[src]"
+    },
+    "latest_movie_grid": {
+      "container_selector": "#gmr-main-load",
+      "item_selector": "article.item-infinite"
+    },
+    "most_view_sidebar": {
+      "container_selector": "#idmuvi-mostview-1",
+      "item_selector": "ul li div.idmuvi-rp-link"
+    }
+  },
+  "taxonomy": {
+    "genre_links_selector": "a[href*='/genre/']",
+    "genre_page_pattern": "/genre/{slug}/page/{page}/",
+    "country_links_selector": "a[href*='/country/']",
+    "best_rating_url": "/best-rating/",
+    "hd_quality_url": "/quality/hd/"
+  },
+  "detail_page": {
+    "movie_url_pattern": "/{slug}/",
+    "series_url_pattern": "/tv/{slug}/",
+    "episode_url_pattern": "/eps/{slug}/",
+    "title_selector": "h1.entry-title",
+    "poster_selector": "figure.pull-left img",
+    "synopsis_selector": "div.entry-content > p",
+    "metadata_rows_selector": "div.gmr-moviedata",
+    "series_episode_links_selector": "a[href*='/eps/']"
+  },
+  "stream_and_download": {
+    "embed_iframe_selector": "div.gmr-embed-responsive iframe",
+    "server_tabs_selector": "ul.muvipro-player-tabs li a",
+    "server_query_pattern": "?player=2, ?player=3",
+    "download_links_selector": "div#download ul.gmr-download-list li a",
+    "download_note": "Download links use ouo.io ad-shortener; streaming uses embed iframes across 3 servers (byseqekaho, vidmoly, miixdrop)."
+  }
+}
