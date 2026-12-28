@@ -147,8 +147,11 @@ pub fn build_router(engine: Arc<CoreEngine>) -> Router {
         .route("/api/v1/subtitles/download", post(download_subtitle))
         // Sources & Settings
         .route("/api/v1/sources", get(list_sources))
-        .route("/api/v1/sources/{source_id}/url", patch(update_source_url))
+        .route("/api/v1/sources/ping", get(ping_all_sources))
         .route("/api/v1/sources/sync", post(sync_remote_config))
+        .route("/api/v1/sources/{source_id}", patch(update_source))
+        .route("/api/v1/sources/{source_id}/url", patch(update_source_url))
+        .route("/api/v1/sources/{source_id}/ping", get(ping_source))
         .route("/api/v1/settings/{key}", get(get_setting).put(set_setting))
         .layer(cors)
         .with_state(state)
@@ -282,6 +285,13 @@ struct DownloadSubtitleBody {
 #[derive(Deserialize)]
 struct UpdateUrlBody {
     new_url: String,
+}
+
+#[derive(Deserialize)]
+struct UpdateSourceBody {
+    base_url: Option<String>,
+    search_path_template: Option<String>,
+    is_enabled: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -696,6 +706,41 @@ async fn update_source_url(
 ) -> Result<impl IntoResponse, ApiError> {
     state.engine.update_source_url(source_id, body.new_url)?;
     Ok(ok(serde_json::json!({ "updated": true })))
+}
+
+async fn update_source(
+    State(state): State<AppState>,
+    Path(source_id): Path<String>,
+    Json(body): Json<UpdateSourceBody>,
+) -> Result<impl IntoResponse, ApiError> {
+    let updated = state.engine.update_source(
+        source_id,
+        body.base_url,
+        body.search_path_template,
+        body.is_enabled,
+    )?;
+    Ok(ok(updated))
+}
+
+async fn ping_source(
+    State(state): State<AppState>,
+    Path(source_id): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    let result = state.engine.ping_source(source_id).await?;
+    Ok(ok(result))
+}
+
+async fn ping_all_sources(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
+    let results = state.engine.ping_all_sources().await?;
+    let count = results.len();
+    Ok(ok_meta(
+        results,
+        ApiMeta {
+            page: None,
+            source_id: None,
+            count: Some(count),
+        },
+    ))
 }
 
 async fn sync_remote_config(

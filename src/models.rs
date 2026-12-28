@@ -14,6 +14,20 @@ pub struct ScrapingSource {
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct SourcePingResult {
+    pub source_id: String,
+    pub category: String,
+    pub base_url: String,
+    pub final_url: Option<String>,
+    pub is_enabled: bool,
+    pub reachable: bool,
+    pub redirected: bool,
+    pub http_status: Option<u32>,
+    pub latency_ms: u64,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
 pub struct MediaItem {
     pub media_id: String,
     pub source_id: String,

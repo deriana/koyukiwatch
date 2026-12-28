@@ -171,3 +171,44 @@ async fn rest_api_health_sources_settings_history_and_errors() {
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(json["error"]["code"], "NOT_FOUND");
 }
+
+#[tokio::test]
+async fn rest_api_edit_source_and_ping_unknown_returns_404() {
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init engine");
+    let app = core_http::build_router(engine);
+
+    // PATCH /api/v1/sources/src_film_02 -> update base_url and is_enabled
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("PATCH")
+                .uri("/api/v1/sources/src_film_02")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"base_url":"https://new-lk21.example.com/","is_enabled":false}"#,
+                ))
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    let (status, json) = read_json(resp).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(json["data"]["base_url"], "https://new-lk21.example.com");
+    assert_eq!(json["data"]["is_enabled"], false);
+
+    // GET /api/v1/sources/not_found/ping -> 404
+    let resp = app
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/sources/not_found/ping")
+                .body(Body::empty())
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    let (status, json) = read_json(resp).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(json["error"]["code"], "NOT_FOUND");
+}

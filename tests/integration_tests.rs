@@ -666,3 +666,39 @@ fn stage2_site_parsers_otakudesu_kusonime_and_idlix() {
         "https://tv2.layarkaca21.dad/o-m-operation-mole-2026/?player=2"
     );
 }
+
+#[tokio::test]
+async fn stage3_ping_source_and_edit_source_updates_url_and_enabled() {
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init");
+
+    let ok_server = spawn_mock_http_server("HTTP/1.1 200 OK", "text/html", "<html>OK</html>").await;
+
+    // Update src_film_02 URL + toggle enabled
+    let updated = engine
+        .update_source(
+            "src_film_02".into(),
+            Some(ok_server.clone()),
+            Some("/?s={query}".into()),
+            Some(true),
+        )
+        .expect("update_source");
+    assert_eq!(updated.base_url, ok_server);
+    assert!(updated.is_enabled);
+
+    // Ping single source -> reachable=true, status=200
+    let ping = engine
+        .ping_source("src_film_02".into())
+        .await
+        .expect("ping_source");
+    assert!(ping.reachable);
+    assert_eq!(ping.http_status, Some(200));
+    assert!(!ping.redirected);
+    assert!(ping.error.is_none());
+
+    // Disable source via update_source
+    let disabled = engine
+        .update_source("src_film_02".into(), None, None, Some(false))
+        .expect("disable");
+    assert!(!disabled.is_enabled);
+}

@@ -305,11 +305,14 @@ Agar Frontend bisa mengakses semua fitur lewat **REST API** (untuk dev/testing W
 
 ---
 
-### H. Sources (Dynamic URL) & Settings
+### H. Sources (Dynamic URL, Ping Health) & Settings
 
 | Method | Endpoint | Body / Query | Mapping `CoreEngine` |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/v1/sources` | — | `list_sources()` |
+| `GET` | `/api/v1/sources/ping` | — | `ping_all_sources()` (ping paralel semua sumber: `reachable`, `http_status`, `latency_ms`, `redirected`, auto-save domain baru) |
+| `GET` | `/api/v1/sources/{source_id}/ping` | — | `ping_source(source_id)` (cek koneksi 1 sumber setelah edit URL) |
+| `PATCH` | `/api/v1/sources/{source_id}` | `{ base_url?, search_path_template?, is_enabled? }` | `update_source(...)` (edit URL / template / toggle aktif & kembalikan data terbaru) |
 | `PATCH` | `/api/v1/sources/{source_id}/url` | `{ new_url }` | `update_source_url(source_id, new_url)` |
 | `POST` | `/api/v1/sources/sync` | `{ config_url }` | `sync_remote_config(config_url)` |
 | `GET` | `/api/v1/settings/{key}` | — | `get_setting(key)` |

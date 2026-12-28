@@ -18,7 +18,7 @@ use error::CoreError;
 use models::{
     BatchPackage, CollectionItem, DownloadJob, EpisodeStreamInfo, GenreItem, HomeCardItem,
     HomeFeed, LocalSubtitle, MediaDetailResponse, MediaItem, MetadataDetail, PlaybackTarget,
-    ScheduleDay, ScrapingSource, SeasonItem, StreamSource, WatchHistoryItem,
+    ScheduleDay, ScrapingSource, SeasonItem, SourcePingResult, StreamSource, WatchHistoryItem,
 };
 use scraper::generic::GenericHtmlProvider;
 use scraper::MediaProvider;
@@ -96,6 +96,22 @@ impl CoreEngine {
         config::update_source_url(&self.db, &source_id, &new_url)
     }
 
+    pub fn update_source(
+        &self,
+        source_id: String,
+        base_url: Option<String>,
+        search_path_template: Option<String>,
+        is_enabled: Option<bool>,
+    ) -> Result<ScrapingSource, CoreError> {
+        config::update_source(
+            &self.db,
+            &source_id,
+            base_url,
+            search_path_template,
+            is_enabled,
+        )
+    }
+
     pub fn list_sources(&self) -> Result<Vec<ScrapingSource>, CoreError> {
         config::list_sources(&self.db)
     }
@@ -162,6 +178,14 @@ impl CoreEngine {
 impl CoreEngine {
     pub async fn sync_remote_config(&self, config_url: String) -> Result<u32, CoreError> {
         config::sync_remote_config(&self.db, &self.http_client, &config_url).await
+    }
+
+    pub async fn ping_source(&self, source_id: String) -> Result<SourcePingResult, CoreError> {
+        config::ping_source(&self.db, &self.http_client, &source_id).await
+    }
+
+    pub async fn ping_all_sources(&self) -> Result<Vec<SourcePingResult>, CoreError> {
+        config::ping_all_sources(&self.db, &self.http_client).await
     }
 
     pub async fn search_media(
