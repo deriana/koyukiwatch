@@ -39,6 +39,13 @@ CREATE TABLE IF NOT EXISTS watch_history (
     last_position_ms INTEGER NOT NULL DEFAULT 0,
     duration_ms INTEGER NOT NULL DEFAULT 0,
     updated_at INTEGER NOT NULL,
+    media_type TEXT NOT NULL DEFAULT 'anime',
+    source_id TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL DEFAULT '',
+    thumbnail_url TEXT,
+    page_url TEXT NOT NULL DEFAULT '',
+    play_count INTEGER NOT NULL DEFAULT 1,
+    is_completed INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (media_id, episode_id)
 );
 

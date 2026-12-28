@@ -996,3 +996,63 @@ fn feature2_unified_library_and_favorites() {
     engine.remove_library_item("a1".into()).expect("remove");
     assert_eq!(engine.list_library(None, None, false).expect("1 left").len(), 1);
 }
+
+#[test]
+fn feature3_upgraded_unified_playback_history_and_most_played() {
+    use core_rust::models::SaveWatchHistoryInput;
+
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init");
+
+    // Save anime ep (95% -> auto is_completed = true)
+    engine
+        .save_watch_history(SaveWatchHistoryInput {
+            media_id: "a1".into(),
+            episode_id: "ep10".into(),
+            position_ms: 95_000,
+            duration_ms: 100_000,
+            media_type: Some("anime".into()),
+            source_id: Some("src_anime_01".into()),
+            title: Some("Frieren".into()),
+            thumbnail_url: Some("https://img.test/fr.jpg".into()),
+            page_url: Some("https://otaku.test/fr".into()),
+        })
+        .expect("save anime");
+
+    // Play same music track 3 times -> play_count == 3
+    for _ in 0..3 {
+        engine
+            .save_watch_history(SaveWatchHistoryInput {
+                media_id: "s1".into(),
+                episode_id: "track".into(),
+                position_ms: 50_000,
+                duration_ms: 213_000,
+                media_type: Some("music".into()),
+                source_id: Some("soundcloud".into()),
+                title: Some("Idol".into()),
+                thumbnail_url: None,
+                page_url: Some("https://sc.test/idol".into()),
+            })
+            .expect("save music");
+    }
+
+    let anime_hist = engine
+        .list_watch_history_filtered(Some("anime".into()), None, 10)
+        .expect("anime hist");
+    assert_eq!(anime_hist.len(), 1);
+    assert!(anime_hist[0].is_completed);
+    assert_eq!(anime_hist[0].title, "Frieren");
+
+    let most_played = engine
+        .list_watch_history_filtered(None, Some("most_played".into()), 10)
+        .expect("most played");
+    assert_eq!(most_played[0].media_id, "s1");
+    assert_eq!(most_played[0].play_count, 3);
+    assert!(!most_played[0].is_completed);
+
+    // Clear music history only -> anime history remains
+    engine
+        .clear_watch_history(Some("music".into()))
+        .expect("clear music");
+    assert_eq!(engine.list_watch_history(10).expect("remaining").len(), 1);
+}

@@ -114,6 +114,26 @@ pub struct WatchHistoryItem {
     pub last_position_ms: i64,
     pub duration_ms: i64,
     pub updated_at: i64,
+    pub media_type: String,
+    pub source_id: String,
+    pub title: String,
+    pub thumbnail_url: Option<String>,
+    pub page_url: String,
+    pub play_count: i64,
+    pub is_completed: bool,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct SaveWatchHistoryInput {
+    pub media_id: String,
+    pub episode_id: String,
+    pub position_ms: i64,
+    pub duration_ms: i64,
+    pub media_type: Option<String>,
+    pub source_id: Option<String>,
+    pub title: Option<String>,
+    pub thumbnail_url: Option<String>,
+    pub page_url: Option<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]

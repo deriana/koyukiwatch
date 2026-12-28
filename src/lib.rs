@@ -21,8 +21,9 @@ use models::{
     AddCollectionItemInput, ArtistDetail, BatchPackage, CollectionItem, CollectionItemEntry,
     CollectionSummary, DownloadJob, EpisodeStreamInfo, GenreItem, HomeCardItem, HomeFeed,
     LibraryItem, LocalSubtitle, LyricsResult, MediaDetailResponse, MediaItem, MetadataDetail,
-    MusicHomeFeed, MusicStreamResult, MusicTrack, PlaybackTarget, ScheduleDay, ScrapingSource,
-    SeasonItem, SourcePingResult, StreamSource, UpsertLibraryItemInput, WatchHistoryItem,
+    MusicHomeFeed, MusicStreamResult, MusicTrack, PlaybackTarget, SaveWatchHistoryInput,
+    ScheduleDay, ScrapingSource, SeasonItem, SourcePingResult, StreamSource,
+    UpsertLibraryItemInput, WatchHistoryItem,
 };
 use scraper::generic::GenericHtmlProvider;
 use scraper::MediaProvider;
@@ -132,12 +133,34 @@ impl CoreEngine {
         download::list_watch_history(&self.db, limit)
     }
 
+    pub fn list_watch_history_filtered(
+        &self,
+        media_type: Option<String>,
+        sort: Option<String>,
+        limit: u32,
+    ) -> Result<Vec<WatchHistoryItem>, CoreError> {
+        download::list_watch_history_filtered(
+            &self.db,
+            media_type.as_deref(),
+            sort.as_deref(),
+            limit,
+        )
+    }
+
+    pub fn save_watch_history(&self, input: SaveWatchHistoryInput) -> Result<(), CoreError> {
+        download::save_watch_history_rich(&self.db, input)
+    }
+
     pub fn delete_watch_history(
         &self,
         media_id: String,
         episode_id: String,
     ) -> Result<(), CoreError> {
         download::delete_watch_history(&self.db, &media_id, &episode_id)
+    }
+
+    pub fn clear_watch_history(&self, media_type: Option<String>) -> Result<(), CoreError> {
+        download::clear_watch_history(&self.db, media_type.as_deref())
     }
 
     pub fn list_subtitles(

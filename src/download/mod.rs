@@ -9,7 +9,7 @@ use uuid::Uuid;
 use crate::config;
 use crate::db::{now_unix_secs, Database};
 use crate::error::CoreError;
-use crate::models::{DownloadJob, PlaybackTarget, WatchHistoryItem};
+use crate::models::{DownloadJob, PlaybackTarget, SaveWatchHistoryInput, WatchHistoryItem};
 use crate::subtitle;
 
 /// Spawns a background chunked download to `<download_id>.part` and atomically renames on completion.
@@ -300,7 +300,7 @@ async fn remove_if_exists(path: &Path) -> Result<(), CoreError> {
     }
 }
 
-/// Upserts the latest playback position into `watch_history`.
+/// Upserts the latest playback position into `watch_history` (backward-compatible helper).
 pub fn save_watch_progress(
     db: &Database,
     media_id: &str,
@@ -308,16 +308,73 @@ pub fn save_watch_progress(
     pos_ms: i64,
     dur_ms: i64,
 ) -> Result<(), CoreError> {
+    save_watch_history_rich(
+        db,
+        SaveWatchHistoryInput {
+            media_id: media_id.to_string(),
+            episode_id: episode_id.to_string(),
+            position_ms: pos_ms,
+            duration_ms: dur_ms,
+            media_type: None,
+            source_id: None,
+            title: None,
+            thumbnail_url: None,
+            page_url: None,
+        },
+    )
+}
+
+/// Upserts unified playback history across Anime, Film/Series, and Music.
+/// Automatically increments `play_count` on repeated playback and marks `is_completed` at >= 90%.
+pub fn save_watch_history_rich(
+    db: &Database,
+    input: SaveWatchHistoryInput,
+) -> Result<(), CoreError> {
     let now = now_unix_secs();
+    let media_type = input
+        .media_type
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "anime".to_string())
+        .to_lowercase();
+    let source_id = input.source_id.unwrap_or_default();
+    let title = input.title.unwrap_or_default();
+    let page_url = input.page_url.unwrap_or_default();
+    let is_completed: i64 = if input.duration_ms > 0 && input.position_ms * 100 >= input.duration_ms * 90 {
+        1
+    } else {
+        0
+    };
+
     db.with_conn(|conn| {
         conn.execute(
-            "INSERT INTO watch_history (media_id, episode_id, last_position_ms, duration_ms, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5)
-             ON CONFLICT(media_id, episode_id) DO UPDATE SET
+            "INSERT INTO watch_history (
+                media_id, episode_id, last_position_ms, duration_ms, updated_at,
+                media_type, source_id, title, thumbnail_url, page_url, play_count, is_completed
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1, ?11)
+            ON CONFLICT(media_id, episode_id) DO UPDATE SET
                 last_position_ms = excluded.last_position_ms,
                 duration_ms = excluded.duration_ms,
-                updated_at = excluded.updated_at",
-            rusqlite::params![media_id, episode_id, pos_ms, dur_ms, now],
+                updated_at = excluded.updated_at,
+                media_type = CASE WHEN excluded.media_type != '' THEN excluded.media_type ELSE watch_history.media_type END,
+                source_id = CASE WHEN excluded.source_id != '' THEN excluded.source_id ELSE watch_history.source_id END,
+                title = CASE WHEN excluded.title != '' THEN excluded.title ELSE watch_history.title END,
+                thumbnail_url = COALESCE(excluded.thumbnail_url, watch_history.thumbnail_url),
+                page_url = CASE WHEN excluded.page_url != '' THEN excluded.page_url ELSE watch_history.page_url END,
+                play_count = watch_history.play_count + 1,
+                is_completed = MAX(watch_history.is_completed, excluded.is_completed)",
+            rusqlite::params![
+                input.media_id,
+                input.episode_id,
+                input.position_ms,
+                input.duration_ms,
+                now,
+                media_type,
+                source_id,
+                title,
+                input.thumbnail_url,
+                page_url,
+                is_completed,
+            ],
         )?;
         Ok(())
     })
@@ -325,28 +382,77 @@ pub fn save_watch_progress(
 
 /// Lists recent watch history entries ordered by `updated_at DESC`.
 pub fn list_watch_history(db: &Database, limit: u32) -> Result<Vec<WatchHistoryItem>, CoreError> {
+    list_watch_history_filtered(db, None, None, limit)
+}
+
+/// Lists unified playback history with optional `media_type` filter and `sort` (`recent` | `most_played`).
+pub fn list_watch_history_filtered(
+    db: &Database,
+    media_type_filter: Option<&str>,
+    sort: Option<&str>,
+    limit: u32,
+) -> Result<Vec<WatchHistoryItem>, CoreError> {
     let cap = if limit == 0 { 20 } else { limit.min(200) };
+    let order_by = if sort
+        .map(|s| s.eq_ignore_ascii_case("most_played"))
+        .unwrap_or(false)
+    {
+        "play_count DESC, updated_at DESC"
+    } else {
+        "updated_at DESC"
+    };
+
     db.with_conn(|conn| {
-        let mut stmt = conn.prepare(
-            "SELECT media_id, episode_id, last_position_ms, duration_ms, updated_at
-             FROM watch_history
-             ORDER BY updated_at DESC
-             LIMIT ?1",
-        )?;
-        let rows = stmt.query_map([cap], |row| {
-            Ok(WatchHistoryItem {
-                media_id: row.get(0)?,
-                episode_id: row.get(1)?,
-                last_position_ms: row.get(2)?,
-                duration_ms: row.get(3)?,
-                updated_at: row.get(4)?,
-            })
-        })?;
         let mut items = Vec::new();
-        for item in rows {
-            items.push(item?);
+        if let Some(mt) = media_type_filter
+            .filter(|m| !m.trim().is_empty() && !m.eq_ignore_ascii_case("all"))
+        {
+            let sql = format!(
+                "SELECT media_id, episode_id, last_position_ms, duration_ms, updated_at,
+                        media_type, source_id, title, thumbnail_url, page_url, play_count, is_completed
+                 FROM watch_history
+                 WHERE media_type = ?1
+                 ORDER BY {order_by}
+                 LIMIT ?2"
+            );
+            let mut stmt = conn.prepare(&sql)?;
+            let rows = stmt.query_map(rusqlite::params![mt.to_lowercase(), cap], map_history)?;
+            for item in rows {
+                items.push(item?);
+            }
+        } else {
+            let sql = format!(
+                "SELECT media_id, episode_id, last_position_ms, duration_ms, updated_at,
+                        media_type, source_id, title, thumbnail_url, page_url, play_count, is_completed
+                 FROM watch_history
+                 ORDER BY {order_by}
+                 LIMIT ?1"
+            );
+            let mut stmt = conn.prepare(&sql)?;
+            let rows = stmt.query_map([cap], map_history)?;
+            for item in rows {
+                items.push(item?);
+            }
         }
         Ok(items)
+    })
+}
+
+fn map_history(row: &rusqlite::Row<'_>) -> rusqlite::Result<WatchHistoryItem> {
+    let comp: i64 = row.get(11)?;
+    Ok(WatchHistoryItem {
+        media_id: row.get(0)?,
+        episode_id: row.get(1)?,
+        last_position_ms: row.get(2)?,
+        duration_ms: row.get(3)?,
+        updated_at: row.get(4)?,
+        media_type: row.get(5)?,
+        source_id: row.get(6)?,
+        title: row.get(7)?,
+        thumbnail_url: row.get(8)?,
+        page_url: row.get(9)?,
+        play_count: row.get(10)?,
+        is_completed: comp != 0,
     })
 }
 
@@ -361,6 +467,26 @@ pub fn delete_watch_history(
             "DELETE FROM watch_history WHERE media_id = ?1 AND episode_id = ?2",
             rusqlite::params![media_id, episode_id],
         )?;
+        Ok(())
+    })
+}
+
+/// Clears all playback history (or only entries matching `media_type`).
+pub fn clear_watch_history(
+    db: &Database,
+    media_type_filter: Option<&str>,
+) -> Result<(), CoreError> {
+    db.with_conn(|conn| {
+        if let Some(mt) = media_type_filter
+            .filter(|m| !m.trim().is_empty() && !m.eq_ignore_ascii_case("all"))
+        {
+            conn.execute(
+                "DELETE FROM watch_history WHERE media_type = ?1",
+                [mt.to_lowercase()],
+            )?;
+        } else {
+            conn.execute("DELETE FROM watch_history", [])?;
+        }
         Ok(())
     })
 }

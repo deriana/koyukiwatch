@@ -31,14 +31,27 @@ pub async fn get_home_feed(db: &Database, client: &reqwest::Client) -> Result<Ho
                 } else {
                     0
                 };
+                let display_title = if h.title.trim().is_empty() {
+                    format!("{} • {}", h.media_id, h.episode_id)
+                } else {
+                    h.title
+                };
                 HomeCardItem {
-                    media_id: h.media_id.clone(),
-                    source_id: "local".to_string(),
-                    category: "local".to_string(),
-                    raw_title: format!("{} • {}", h.media_id, h.episode_id),
-                    page_url: String::new(),
-                    thumbnail_url: None,
-                    badge: Some(format!("{pct}%")),
+                    media_id: h.media_id,
+                    source_id: if h.source_id.is_empty() {
+                        "local".to_string()
+                    } else {
+                        h.source_id
+                    },
+                    category: h.media_type,
+                    raw_title: display_title,
+                    page_url: h.page_url,
+                    thumbnail_url: h.thumbnail_url,
+                    badge: Some(if h.is_completed {
+                        "Selesai".to_string()
+                    } else {
+                        format!("{pct}%")
+                    }),
                     subtitle_meta: Some(h.episode_id),
                 }
             })

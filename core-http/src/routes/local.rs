@@ -4,7 +4,9 @@ use axum::extract::{Path, Query, State};
 use axum::response::IntoResponse;
 use axum::routing::{delete, get, patch, post, put};
 use axum::{Json, Router};
-use core_rust::models::{AddCollectionItemInput, UpsertLibraryItemInput};
+use core_rust::models::{
+    AddCollectionItemInput, SaveWatchHistoryInput, UpsertLibraryItemInput,
+};
 use serde::Deserialize;
 
 use crate::response::{ok, ok_meta, ApiError, ApiMeta, AppState};
@@ -32,7 +34,12 @@ pub fn router() -> Router<AppState> {
         .route("/library/{media_id}/favorite", post(toggle_favorite))
         // Playback, Watch History, Downloads, Subtitles
         .route("/playback/resolve", post(resolve_playback))
-        .route("/watch-history", get(list_watch_history).put(save_watch_history))
+        .route(
+            "/watch-history",
+            get(list_watch_history)
+                .put(save_watch_history)
+                .delete(clear_watch_history),
+        )
         .route(
             "/watch-history/{media_id}/{episode_id}",
             delete(delete_watch_history),
@@ -56,7 +63,14 @@ struct PlaybackResolveBody {
 
 #[derive(Deserialize)]
 struct HistoryListQuery {
+    media_type: Option<String>,
+    sort: Option<String>,
     limit: Option<u32>,
+}
+
+#[derive(Deserialize)]
+struct ClearHistoryQuery {
+    media_type: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -65,6 +79,11 @@ struct WatchProgressBody {
     episode_id: String,
     position_ms: i64,
     duration_ms: i64,
+    media_type: Option<String>,
+    source_id: Option<String>,
+    title: Option<String>,
+    thumbnail_url: Option<String>,
+    page_url: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -297,20 +316,46 @@ async fn list_watch_history(
     State(state): State<AppState>,
     Query(q): Query<HistoryListQuery>,
 ) -> Result<impl IntoResponse, ApiError> {
-    Ok(ok(state.engine.list_watch_history(q.limit.unwrap_or(20))?))
+    let items = state.engine.list_watch_history_filtered(
+        q.media_type,
+        q.sort,
+        q.limit.unwrap_or(20),
+    )?;
+    let count = items.len();
+    Ok(ok_meta(
+        items,
+        ApiMeta {
+            page: None,
+            source_id: None,
+            count: Some(count),
+        },
+    ))
 }
 
 async fn save_watch_history(
     State(state): State<AppState>,
     Json(body): Json<WatchProgressBody>,
 ) -> Result<impl IntoResponse, ApiError> {
-    state.engine.save_watch_progress(
-        body.media_id,
-        body.episode_id,
-        body.position_ms,
-        body.duration_ms,
-    )?;
+    state.engine.save_watch_history(SaveWatchHistoryInput {
+        media_id: body.media_id,
+        episode_id: body.episode_id,
+        position_ms: body.position_ms,
+        duration_ms: body.duration_ms,
+        media_type: body.media_type,
+        source_id: body.source_id,
+        title: body.title,
+        thumbnail_url: body.thumbnail_url,
+        page_url: body.page_url,
+    })?;
     Ok(ok(serde_json::json!({ "saved": true })))
+}
+
+async fn clear_watch_history(
+    State(state): State<AppState>,
+    Query(q): Query<ClearHistoryQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    state.engine.clear_watch_history(q.media_type)?;
+    Ok(ok(serde_json::json!({ "cleared": true })))
 }
 
 async fn delete_watch_history(
