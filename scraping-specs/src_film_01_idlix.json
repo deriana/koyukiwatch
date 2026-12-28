@@ -1,0 +1,84 @@
+{
+  "source_id": "src_film_01",
+  "name": "IDLIX",
+  "category": "movie",
+  "inspected_at": "2026-12-28",
+  "base_url": "https://z4.idlixku.com",
+  "final_url": "https://z4.idlixku.com/",
+  "redirected": false,
+  "probe_status": {
+    "accessible_via_plain_http": true,
+    "http_status": 200,
+    "server": "cloudflare",
+    "anti_bot_challenge_detected": false,
+    "note_cf_script": "Contains Cloudflare /cdn-cgi/challenge-platform/scripts/precursor/main.js inline script, but returns HTTP 200 full HTML without blocking plain HTTP requests.",
+    "rendering_mode": "nextjs_app_router_ssr_plus_csr",
+    "generic_html_provider_compatible": false,
+    "compatibility_notes": "Home catalog and movie detail metadata exist in hidden SSR SEO blocks (section.sr-only, article.sr-only, and JSON-LD), but Search results (/search?q=) and Video Player are 100% Client-Side Rendered (skeleton placeholders only in raw HTML). Plain CSS-selector scraping cannot extract search results or stream URLs without calling the site's frontend/backend API directly."
+  },
+  "search": {
+    "url_template": "/search?q={query}",
+    "prd_draft_note": "PRD originally listed '/?s={query}', which on z4.idlixku.com ignores the query and returns the homepage. Official SearchAction URL from JSON-LD is '/search?q={query}'.",
+    "form_selector": "form input.search-field__input",
+    "ssr_results_available": false,
+    "rendered_html_state": "Contains only .skeleton placeholders (div.leaderboard-list-row--query and grid .skeleton cards) inside hidden streaming block #S:0 until client-side JS fetches results.",
+    "item_selector": null,
+    "title_selector": null,
+    "link_selector": null,
+    "poster_selector": null
+  },
+  "home_catalog_ssr_fallback": {
+    "url": "/",
+    "note": "Visual cards are CSR skeletons in raw HTML, but Next.js streams an accessible SEO catalog inside <div hidden id='S:1'> and JSON-LD in <div hidden id='S:0'>.",
+    "seo_section_selector": "section.sr-only[aria-label='IDLIX content catalog']",
+    "category_heading_selector": "section.sr-only[aria-label='IDLIX content catalog'] > div > h2",
+    "item_selector": "section.sr-only[aria-label='IDLIX content catalog'] li",
+    "title_selector": "a",
+    "link_selector": "a",
+    "link_patterns": [
+      "/movie/{slug}",
+      "/series/{slug}"
+    ],
+    "poster_selector": null,
+    "json_ld_item_list": {
+      "selector": "script[type='application/ld+json']",
+      "schema_type": "ItemList",
+      "items_path": "itemListElement",
+      "fields": {
+        "title": "name",
+        "url": "url",
+        "position": "position"
+      }
+    }
+  },
+  "detail_page": {
+    "url_pattern": "/movie/{slug}",
+    "sample_url": "https://z4.idlixku.com/movie/home-alone-1990",
+    "visual_player_in_raw_html": false,
+    "iframes_in_raw_html": 0,
+    "video_tags_in_raw_html": 0,
+    "seo_article_selector": "article.sr-only",
+    "seo_fields": {
+      "title_selector": "article.sr-only h1",
+      "tagline_selector": "article.sr-only p em",
+      "metadata_dl_selector": "article.sr-only dl",
+      "genres_selector": "article.sr-only a[href^='/genre/']",
+      "cast_selector": "article.sr-only section ul li a[href^='/person/']"
+    },
+    "json_ld_movie": {
+      "selector": "script[type='application/ld+json']",
+      "schema_type": "Movie",
+      "fields": {
+        "title": "name",
+        "url": "url",
+        "overview": "description",
+        "posters": "image[] (TMDB w780/w1280 URLs)",
+        "release_date": "datePublished",
+        "duration_iso8601": "duration",
+        "genres": "genre[]",
+        "director": "director.name",
+        "actors": "actor[].name"
+      }
+    }
+  }
+}

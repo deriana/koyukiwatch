@@ -1,0 +1,36 @@
+{
+  "source_id": "src_anime_02",
+  "name": "Alqanime",
+  "category": "anime",
+  "inspected_at": "2026-12-28",
+  "base_url": "https://alqanime.net",
+  "final_url": null,
+  "redirected": null,
+  "probe_status": {
+    "accessible_via_plain_http": false,
+    "http_status": null,
+    "error_type": "SSL_CERTIFICATE_HOSTNAME_MISMATCH_ISP_BLOCK",
+    "resolved_ips": [
+      "202.3.218.139"
+    ],
+    "port_80_status": "connection_refused",
+    "port_443_tls_certificate": {
+      "subject": "CN=internetbaik.telkomsel.com, O=PT TELEKOMUNIKASI SELULAR, L=Jakarta Selatan, C=ID",
+      "issuer": "CN=DigiCert Global G2 TLS RSA SHA256 2020 CA1, O=DigiCert Inc, C=US",
+      "not_after": "2027-02-06T06:59:59Z"
+    },
+    "anti_bot_challenge_detected": false,
+    "rendering_mode": "unknown_blocked_by_isp",
+    "generic_html_provider_compatible": null,
+    "notes": "Domain alqanime.net (and www.alqanime.net) resolves to Telkomsel Internet Baik block IP (202.3.218.139), causing rustls/TLS hostname verification failure. HTML structure cannot be inspected on this network without an unblocked mirror domain."
+  },
+  "search": {
+    "url_template": "/search?q={query}",
+    "item_selector": null,
+    "title_selector": null,
+    "link_selector": null,
+    "poster_selector": null
+  },
+  "detail_page": null,
+  "episode_stream_page": null
+}

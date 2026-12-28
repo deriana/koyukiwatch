@@ -1,0 +1,120 @@
+{
+  "source_id": "src_anime_01",
+  "name": "Otaku Desu",
+  "category": "anime",
+  "inspected_at": "2026-12-28",
+  "base_url": "https://otakudesu.host",
+  "final_url": "https://otakudesu.host/",
+  "redirected": false,
+  "probe_status": {
+    "accessible_via_plain_http": true,
+    "http_status": 200,
+    "server": "cloudflare",
+    "anti_bot_challenge_detected": false,
+    "rendering_mode": "ssr_html_wordpress",
+    "generic_html_provider_compatible": true
+  },
+  "search": {
+    "url_template": "/?s={query}&post_type=anime",
+    "fallback_url_template": "/?s={query}",
+    "form_selector": "form#form",
+    "item_selector": "ul.chivsrc > li",
+    "title_selector": "h2 a",
+    "link_selector": "h2 a",
+    "link_attribute": "href",
+    "poster_selector": "img",
+    "poster_attribute": "src",
+    "extra_fields": {
+      "meta_rows": "div.set",
+      "genres": "div.set a[rel='tag']"
+    }
+  },
+  "home_latest": {
+    "url": "/",
+    "section_container": "div.rseries",
+    "section_headers": "div.rvad h1",
+    "list_container": "div.venz > ul",
+    "item_selector": "div.venz > ul > li",
+    "card_selector": "div.detpost",
+    "title_selector": "h2.jdlflm",
+    "link_selector": "div.thumb > a",
+    "poster_selector": "div.thumbz img",
+    "extra_fields": {
+      "latest_episode": "div.epz",
+      "release_day_or_score": "div.epztipe",
+      "release_date": "div.newnime",
+      "ongoing_more_url": "/ongoing-anime/"
+    }
+  },
+  "detail_page": {
+    "url_pattern": "/anime/{slug}/",
+    "sample_url": "https://otakudesu.host/anime/sousou-frieren-s2-sub-indo/",
+    "title_selector": "div.jdlrx h1",
+    "subtitle_selector": "div.subheading h2",
+    "poster_selector": "div.fotoanime > img",
+    "metadata_items_selector": "div.infozingle p span",
+    "synopsis_selector": "div.sinopc",
+    "episode_list_blocks": {
+      "container_selector": "div.episodelist",
+      "block_title_selector": "div.smokelister span.monktit",
+      "note": "Usually 3 blocks: [0] Batch, [1] Episode List (streaming + download), [2] Lengkap",
+      "episode_item_selector": "div.episodelist ul li",
+      "episode_link_selector": "a[href*='/episode/']",
+      "episode_date_selector": "span.zeebr"
+    }
+  },
+  "episode_stream_page": {
+    "url_pattern": "/episode/{slug}/",
+    "sample_url": "https://otakudesu.host/episode/snf-s2-episode-10-sub-indo/",
+    "title_selector": "h1.posttl",
+    "default_embed": {
+      "container_selector": "#embed_holder #pembed .responsive-embed-stream",
+      "iframe_selector": "#embed_holder iframe",
+      "iframe_src_attribute": "src",
+      "sample_iframe_src": "https://desustream.net/dstream/updesu/v5/index.php?id=..."
+    },
+    "mirror_streams": {
+      "container_selector": "div.mirrorstream",
+      "quality_lists": {
+        "360p": "div.mirrorstream ul.m360p li a",
+        "480p": "div.mirrorstream ul.m480p li a",
+        "720p": "div.mirrorstream ul.m720p li a"
+      },
+      "payload_attribute": "data-content",
+      "payload_encoding": "base64_json",
+      "payload_schema": {
+        "id": "number (WordPress post ID)",
+        "i": "number (mirror index)",
+        "q": "string (e.g. '360p', '480p', '720p')"
+      },
+      "ajax_resolution": {
+        "endpoint": "/wp-admin/admin-ajax.php",
+        "method": "POST",
+        "step_1_get_nonce": {
+          "form_fields": {
+            "action": "aa1208d27f29ca340c92c66d1926f13f"
+          },
+          "response_field": "data"
+        },
+        "step_2_get_iframe": {
+          "form_fields": {
+            "id": "<from decoded data-content>",
+            "i": "<from decoded data-content>",
+            "q": "<from decoded data-content>",
+            "nonce": "<from step_1>",
+            "action": "2a3505c93b0035d3f455df82bf976b84"
+          },
+          "response_field": "data",
+          "response_encoding": "base64_html_containing_iframe"
+        }
+      }
+    },
+    "download_links": {
+      "container_selector": "div.download",
+      "heading_selector": "div.download h4",
+      "row_selector": "div.download ul li",
+      "quality_label_selector": "strong",
+      "mirror_link_selector": "a[href]"
+    }
+  }
+}
