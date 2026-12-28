@@ -1,7 +1,7 @@
 {
-  "config_version": 1,
+  "config_version": 2,
   "updated_at": "2026-12-28T00:00:00Z",
-  "notes": "Generated from live HTTP HTML inspection on 2026-12-28. Only sources verified as directly parseable with GenericHtmlProvider are populated with CSS selectors and enabled.",
+  "notes": "Updated src_anime_02 from blocked alqanime.net to verified SSR batch source kusonime.com. src_anime_01 (otakudesu.host) handles per-episode streaming/download; src_anime_02 (kusonime.com) handles batch downloads.",
   "sources": {
     "src_anime_01": {
       "category": "anime",
@@ -13,6 +13,16 @@
       "poster_selector": "img",
       "is_enabled": true
     },
+    "src_anime_02": {
+      "category": "anime",
+      "base_url": "https://kusonime.com",
+      "search_path_template": "/?s={query}&post_type=post",
+      "item_selector": "div.kover",
+      "title_selector": "h2.episodeye a",
+      "link_selector": "h2.episodeye a",
+      "poster_selector": "div.thumbz img",
+      "is_enabled": true
+    },
     "src_film_01": {
       "category": "movie",
       "base_url": "https://z4.idlixku.com",
@@ -20,16 +30,6 @@
       "item_selector": "section.sr-only[aria-label='IDLIX content catalog'] li",
       "title_selector": "a",
       "link_selector": "a",
-      "poster_selector": null,
-      "is_enabled": false
-    },
-    "src_anime_02": {
-      "category": "anime",
-      "base_url": "https://alqanime.net",
-      "search_path_template": "/search?q={query}",
-      "item_selector": null,
-      "title_selector": null,
-      "link_selector": null,
       "poster_selector": null,
       "is_enabled": false
     }
