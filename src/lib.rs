@@ -1,6 +1,7 @@
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod metadata;
 pub mod models;
 pub mod scraper;
 
@@ -10,7 +11,7 @@ use std::time::Duration;
 
 use db::Database;
 use error::CoreError;
-use models::{MediaItem, ScrapingSource, StreamSource};
+use models::{MediaItem, MetadataDetail, ScrapingSource, StreamSource};
 use scraper::generic::GenericHtmlProvider;
 use scraper::MediaProvider;
 
@@ -108,6 +109,14 @@ impl CoreEngine {
         provider
             .get_streams(&self.db, &self.http_client, &source, &page_url)
             .await
+    }
+
+    pub async fn fetch_metadata(
+        &self,
+        raw_title: String,
+        category: String,
+    ) -> Result<MetadataDetail, CoreError> {
+        metadata::fetch_metadata(&self.db, &self.http_client, &raw_title, &category).await
     }
 }
 

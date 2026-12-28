@@ -284,3 +284,102 @@ async fn phase3_scraper_parses_html_extracts_streams_and_detects_redirect() {
     assert_eq!(streams[0].subtitles.len(), 1);
     assert_eq!(streams[0].subtitles[0].format, "vtt");
 }
+
+#[tokio::test]
+async fn phase4_title_sanitizer_cache_hit_and_api_fallback() {
+    use core_rust::db::now_unix_secs;
+    use core_rust::metadata::anime::fetch_anime_metadata_with_urls;
+    use core_rust::metadata::tmdb::fetch_tmdb_metadata_with_base;
+    use core_rust::metadata::{sanitize_title, save_cache_row};
+    use core_rust::models::MetadataDetail;
+
+    assert_eq!(sanitize_title("Frieren [1080p] Sub Indo (2023)"), "Frieren");
+    assert_eq!(
+        sanitize_title("Attack on Titan Episode 12 BluRay WEB-DL 720p"),
+        "Attack on Titan"
+    );
+
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init");
+
+    // Pre-populate metadata_cache with 7-day TTL; no tmdb_api_key is set, proving cache hit avoids HTTP
+    let detail = MetadataDetail {
+        cache_key: "movie:frieren".to_string(),
+        provider: "tmdb".to_string(),
+        external_id: Some("tt1234567".to_string()),
+        clean_title: "Frieren".to_string(),
+        overview: Some("Cached overview".to_string()),
+        poster_url: None,
+        rating: Some(9.1),
+        release_year: Some(2023),
+    };
+    save_cache_row(
+        engine.database(),
+        &detail,
+        "{}",
+        now_unix_secs() + 86_400,
+    )
+    .expect("save cache");
+
+    let fetched = engine
+        .fetch_metadata("Frieren [1080p] Sub Indo (2023)".into(), "movie".into())
+        .await
+        .expect("cache hit should succeed without API key or network");
+    assert_eq!(fetched.external_id.as_deref(), Some("tt1234567"));
+    assert_eq!(fetched.overview.as_deref(), Some("Cached overview"));
+
+    // Test Jikan 429 -> AniList GraphQL fallback
+    let jikan_429 = spawn_mock_http_server("HTTP/1.1 429 Too Many Requests", "application/json", "{}").await;
+    let anilist_ok = spawn_mock_http_server(
+        "HTTP/1.1 200 OK",
+        "application/json",
+        r#"{"data":{"Media":{"id":154587,"title":{"romaji":"Sousou no Frieren","english":"Frieren: Beyond Journey's End"},"description":"Mage story","averageScore":91,"seasonYear":2023,"coverImage":{"large":"https://cdn.anilist.co/frieren.jpg"}}}}"#,
+    )
+    .await;
+
+    let client = core_rust::build_http_client().expect("client");
+    let (anime_meta, _) = fetch_anime_metadata_with_urls(
+        &client,
+        &jikan_429,
+        &anilist_ok,
+        "Frieren",
+        "anime:frieren",
+    )
+    .await
+    .expect("AniList fallback should succeed on Jikan 429");
+    assert_eq!(anime_meta.provider, "anilist");
+    assert_eq!(anime_meta.external_id.as_deref(), Some("154587"));
+    assert_eq!(anime_meta.rating, Some(9.1));
+
+    // Test TMDB mock search + external_ids
+    let tmdb_listener = TcpListener::bind("127.0.0.1:0").await.expect("bind tmdb");
+    let tmdb_addr = tmdb_listener.local_addr().expect("addr");
+    let tmdb_base = format!("http://{tmdb_addr}");
+    tokio::spawn(async move {
+        for _ in 0..2 {
+            if let Ok((mut stream, _)) = tmdb_listener.accept().await {
+                let mut buf = [0u8; 2048];
+                let n = stream.read(&mut buf).await.unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let body = if req.contains("external_ids") {
+                    r#"{"imdb_id":"tt9999999"}"#
+                } else {
+                    r#"{"results":[{"id":42,"title":"Inception","overview":"Dreams","poster_path":"/p.jpg","vote_average":8.8,"release_date":"2010-07-16"}]}"#
+                };
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(resp.as_bytes()).await;
+                let _ = stream.shutdown().await;
+            }
+        }
+    });
+
+    let (tmdb_meta, _) =
+        fetch_tmdb_metadata_with_base(&client, &tmdb_base, "key", "Inception", "movie", "movie:inception")
+            .await
+            .expect("tmdb mock");
+    assert_eq!(tmdb_meta.external_id.as_deref(), Some("tt9999999"));
+    assert_eq!(tmdb_meta.release_year, Some(2010));
+}
