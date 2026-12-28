@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use crate::config;
 use crate::db::Database;
 use crate::download;
@@ -5,7 +7,10 @@ use crate::error::CoreError;
 use crate::metadata;
 use crate::models::{
     BatchPackage, CollectionItem, EpisodeStreamInfo, GenreItem, HeroItem, HomeCardItem, HomeFeed,
-    HomeRow, MediaDetailResponse, MediaItem, ScheduleDay, SeasonItem,
+    HomeRow, MediaDetailResponse, MediaItem, ScheduleDay, SeasonItem, StreamSource,
+};
+use crate::scraper::extractor::{
+    normalize_direct_host_url, parse_quality_label, unwrap_single_redirect,
 };
 use crate::scraper::generic::GenericHtmlProvider;
 use crate::scraper::{fetch_html_with_redirect_check, idlix, kusonime, otakudesu, MediaProvider};
@@ -241,13 +246,18 @@ pub async fn get_anime_batch_list(
         "live-action" => format!("{base}/daftar-live-action"),
         _ => base.to_string(),
     };
-    let target = if page > 1 {
-        format!("{prefix}/page/{page}/")
-    } else {
-        format!("{prefix}/")
+    let target = match batch_type.unwrap_or("all").to_lowercase().as_str() {
+        "bd" | "movie" | "live-action" => format!("{prefix}/"),
+        _ if page > 1 => format!("{prefix}/page/{page}/"),
+        _ => format!("{prefix}/"),
     };
     let (html, final_url) = fetch_html_with_redirect_check(db, client, &source, &target).await?;
-    Ok(kusonime::parse_card_list(&html, &final_url, &source.source_id))
+    Ok(kusonime::parse_card_list_paged(
+        &html,
+        &final_url,
+        &source.source_id,
+        page,
+    ))
 }
 
 /// Lists available genres across configured sources filtered by category (`all` | `anime` | `movie`).
@@ -436,7 +446,7 @@ pub async fn get_media_detail(
     Ok(detail)
 }
 
-/// Fetches episode stream info (default embed, mirrors, direct streams, download links).
+/// Fetches episode stream info (default embed, mirrors, direct ad-free MP4 streams, and unwrapped download links).
 pub async fn get_episode_streams(
     db: &Database,
     client: &reqwest::Client,
@@ -446,11 +456,68 @@ pub async fn get_episode_streams(
 ) -> Result<EpisodeStreamInfo, CoreError> {
     let source = config::get_source(db, source_id)?;
     let (html, final_url) = fetch_html_with_redirect_check(db, client, &source, page_url).await?;
-    Ok(otakudesu::parse_episode_streams(
-        &html,
-        &final_url,
-        user_agent,
-    ))
+    let mut info = otakudesu::parse_episode_streams(&html, &final_url, user_agent);
+
+    // Concurrently unwrap redirect wrappers (e.g. link.desustream.com/?id=...) and convert Pixeldrain links
+    // into ad-free direct video/mp4 streams playable natively in ExoPlayer / HTML5 <video>.
+    let mut jobs = Vec::new();
+    for (g_idx, grp) in info.download_groups.iter().enumerate() {
+        for (l_idx, lnk) in grp.links.iter().enumerate() {
+            if lnk.url.contains("link.desustream.com") || lnk.url.contains("pixeldrain.com") {
+                jobs.push((g_idx, l_idx, lnk.url.clone()));
+            }
+        }
+    }
+
+    let unwrap_futs = jobs.iter().map(|(_, _, u)| {
+        let u_clone = u.clone();
+        let ua = user_agent.to_string();
+        let ref_url = final_url.clone();
+        async move {
+            let unwrapped = if u_clone.contains("link.desustream.com") {
+                unwrap_single_redirect(&u_clone, &ua, Some(&ref_url)).await
+            } else {
+                u_clone
+            };
+            normalize_direct_host_url(&unwrapped)
+        }
+    });
+
+    let resolved_all = futures_util::future::join_all(unwrap_futs).await;
+    let mut seen_stream_urls = std::collections::HashSet::new();
+    for s in &info.direct_streams {
+        seen_stream_urls.insert(s.stream_url.clone());
+    }
+
+    for ((g_idx, l_idx, _), (direct_url, is_direct)) in jobs.into_iter().zip(resolved_all) {
+        if let Some(grp) = info.download_groups.get_mut(g_idx) {
+            let quality_raw = grp.quality.clone();
+            if let Some(lnk) = grp.links.get_mut(l_idx) {
+                lnk.url = direct_url.clone();
+                if is_direct && !lnk.host.contains("(Direct)") {
+                    lnk.host = format!("{} (Direct)", lnk.host);
+                }
+            }
+            // Add MP4 Pixeldrain direct file links into direct_streams for zero-ad native playback
+            if is_direct
+                && direct_url.contains("pixeldrain.com/api/file/")
+                && quality_raw.to_lowercase().contains("mp4")
+                && seen_stream_urls.insert(direct_url.clone())
+            {
+                let mut headers = HashMap::new();
+                headers.insert("User-Agent".to_string(), user_agent.to_string());
+                info.direct_streams.push(StreamSource {
+                    stream_url: direct_url,
+                    quality: parse_quality_label(&quality_raw),
+                    is_hls: false,
+                    headers,
+                    subtitles: Vec::new(),
+                });
+            }
+        }
+    }
+
+    Ok(info)
 }
 
 /// Resolves an Otakudesu mirror `data-content` payload via `admin-ajax.php`.

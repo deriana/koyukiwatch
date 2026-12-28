@@ -7,10 +7,21 @@ use crate::models::{
     BatchPackage, BatchQualityGroup, DownloadMirrorLink, GenreItem, HomeCardItem,
     MediaDetailResponse, SeasonItem,
 };
+use crate::scraper::extractor::normalize_direct_host_url;
 use crate::scraper::generic::stable_media_id;
 
-/// Parses Kusonime card grids (`div.kover`) used on Home, Search, Genre, and Season pages.
+/// Parses Kusonime card grids (`div.kover`) used on Home, Search, Genre, and Season pages,
+/// with automatic fallback to A–Z directory pages (`.daftarkartun .penzbar a[href]`) such as `/anime-list-bd/`.
 pub fn parse_card_list(html: &str, base_url: &str, source_id: &str) -> Vec<HomeCardItem> {
+    parse_card_list_paged(html, base_url, source_id, 1)
+}
+
+pub fn parse_card_list_paged(
+    html: &str,
+    base_url: &str,
+    source_id: &str,
+    page: u32,
+) -> Vec<HomeCardItem> {
     let document = Html::parse_document(html);
     let (Ok(card_sel), Ok(title_sel), Ok(img_sel), Ok(tag_sel)) = (
         Selector::parse("div.kover"),
@@ -68,6 +79,44 @@ pub fn parse_card_list(html: &str, base_url: &str, source_id: &str) -> Vec<HomeC
             subtitle_meta,
         });
     }
+
+    if !items.is_empty() {
+        return items;
+    }
+
+    // Fallback for A–Z text directory pages such as `/anime-list-bd/` & `/anime-movie-list/`
+    if let Ok(az_sel) = Selector::parse("div.daftarkartun div.penzbar a[href]") {
+        let mut all_az = Vec::new();
+        for a in document.select(&az_sel) {
+            let Some(href) = a.value().attr("href") else {
+                continue;
+            };
+            if href.starts_with('#') {
+                continue;
+            }
+            let raw_title = clean_text(a);
+            if raw_title.is_empty() {
+                continue;
+            }
+            let page_url = resolve_url(base_url, href);
+            all_az.push(HomeCardItem {
+                media_id: stable_media_id(source_id, &page_url),
+                source_id: source_id.to_string(),
+                category: "anime".to_string(),
+                raw_title,
+                page_url,
+                thumbnail_url: None,
+                badge: Some("BD Batch".to_string()),
+                subtitle_meta: None,
+            });
+        }
+        let per_page = 25usize;
+        let start = page.saturating_sub(1) as usize * per_page;
+        if start < all_az.len() {
+            return all_az.into_iter().skip(start).take(per_page).collect();
+        }
+    }
+
     items
 }
 
@@ -219,9 +268,16 @@ fn parse_batch_packages(document: &Html, page_url: &str) -> Vec<BatchPackage> {
                     if host.is_empty() {
                         return None;
                     }
+                    let resolved = resolve_url(page_url, href);
+                    let (direct_url, is_direct) = normalize_direct_host_url(&resolved);
+                    let host_label = if is_direct && !host.contains("(Direct)") {
+                        format!("{host} (Direct)")
+                    } else {
+                        host
+                    };
                     Some(DownloadMirrorLink {
-                        host,
-                        url: resolve_url(page_url, href),
+                        host: host_label,
+                        url: direct_url,
                     })
                 })
                 .collect();

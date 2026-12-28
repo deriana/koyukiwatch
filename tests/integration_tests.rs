@@ -609,4 +609,22 @@ fn stage2_site_parsers_otakudesu_kusonime_and_idlix() {
     let cols = idlix::parse_collections(idlix_col, "https://z4.idlixku.com");
     assert_eq!(cols.len(), 1);
     assert_eq!(cols[0].name, "Marvel");
+
+    // 4. Direct host URL normalization (Pixeldrain & Google Drive) + Kusonime A-Z BD fallback
+    use core_rust::scraper::extractor::normalize_direct_host_url;
+    let (pd_url, pd_direct) = normalize_direct_host_url("https://pixeldrain.com/u/BsCwjhua");
+    assert!(pd_direct);
+    assert_eq!(pd_url, "https://pixeldrain.com/api/file/BsCwjhua");
+
+    let (gd_url, gd_direct) = normalize_direct_host_url(
+        "https://drive.usercontent.google.com/download?id=ABC123&export=download",
+    );
+    assert!(gd_direct);
+    assert!(gd_url.contains("confirm=t"));
+
+    let kuso_bd_az = r#"<div class="daftarkartun"><div id="abtext"><div class="penzbar"><a href="https://kusonime.com/frieren-bd/">Frieren BD</a></div></div></div>"#;
+    let bd_items =
+        kusonime::parse_card_list_paged(kuso_bd_az, "https://kusonime.com", "src_anime_02", 1);
+    assert_eq!(bd_items.len(), 1);
+    assert_eq!(bd_items[0].raw_title, "Frieren BD");
 }

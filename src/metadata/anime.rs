@@ -1,4 +1,5 @@
-use reqwest::StatusCode;
+use std::time::Duration;
+
 use serde::{Deserialize, Serialize};
 
 use crate::error::CoreError;
@@ -204,26 +205,36 @@ pub async fn fetch_anime_metadata_with_urls(
 ) -> Result<(MetadataDetail, String), CoreError> {
     let base = jikan_base.trim_end_matches('/');
     let jikan_url = format!("{base}/anime");
-    let resp = client
+
+    // Use a short 5s timeout for Jikan; on timeout, 429, 5xx, or empty result, fall back to AniList GraphQL.
+    let jikan_resp = client
         .get(&jikan_url)
+        .timeout(Duration::from_secs(5))
         .query(&[("q", clean_title), ("limit", "1")])
         .send()
-        .await?;
+        .await;
 
-    if resp.status() == StatusCode::TOO_MANY_REQUESTS {
+    let Ok(resp) = jikan_resp else {
+        return fetch_anilist(client, anilist_url, clean_title, cache_key).await;
+    };
+
+    if !resp.status().is_success() {
         return fetch_anilist(client, anilist_url, clean_title, cache_key).await;
     }
 
-    let ok_resp = resp.error_for_status()?;
-    let raw_json = ok_resp.text().await?;
-    let parsed: JikanSearchResponse = serde_json::from_str(&raw_json)?;
-    let item = parsed
-        .data
-        .into_iter()
-        .next()
-        .ok_or_else(|| CoreError::NotFound {
-            msg: format!("No Jikan anime results found for '{clean_title}'"),
-        })?;
+    let raw_json = match resp.text().await {
+        Ok(txt) => txt,
+        Err(_) => return fetch_anilist(client, anilist_url, clean_title, cache_key).await,
+    };
+
+    let parsed: JikanSearchResponse = match serde_json::from_str(&raw_json) {
+        Ok(p) => p,
+        Err(_) => return fetch_anilist(client, anilist_url, clean_title, cache_key).await,
+    };
+
+    let Some(item) = parsed.data.into_iter().next() else {
+        return fetch_anilist(client, anilist_url, clean_title, cache_key).await;
+    };
 
     let poster_url = item
         .images
@@ -244,10 +255,15 @@ pub async fn fetch_anime_metadata_with_urls(
         .collect();
     let trailer_youtube_id = item.trailer.and_then(|t| t.youtube_id);
 
-    // Best-effort fetch of characters & Japanese voice actors
+    // Best-effort fetch of characters & Japanese voice actors (capped to 4s)
     let mut credits = Vec::new();
     let char_url = format!("{base}/anime/{}/characters", item.mal_id);
-    if let Ok(ch_resp) = client.get(&char_url).send().await {
+    if let Ok(ch_resp) = client
+        .get(&char_url)
+        .timeout(Duration::from_secs(4))
+        .send()
+        .await
+    {
         if let Ok(ch_ok) = ch_resp.error_for_status() {
             if let Ok(ch_data) = ch_ok.json::<JikanCharactersResponse>().await {
                 for entry in ch_data.data.into_iter().take(12) {

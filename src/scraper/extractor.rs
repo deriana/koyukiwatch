@@ -1,7 +1,82 @@
+use std::time::Duration;
+
 use scraper::{Html, Selector};
 use url::Url;
 
 use crate::models::{RemoteSubtitle, StreamSource};
+
+/// Converts known file-host preview pages into ad-free direct file/stream URLs.
+/// - `https://pixeldrain.com/u/{id}` -> `https://pixeldrain.com/api/file/{id}`
+/// - `https://drive.usercontent.google.com/download?id=...` -> ensures `&confirm=t`
+pub fn normalize_direct_host_url(raw_url: &str) -> (String, bool) {
+    let trimmed = raw_url.trim();
+    if let Ok(mut parsed) = Url::parse(trimmed) {
+        let host = parsed.host_str().unwrap_or_default().to_lowercase();
+
+        // Pixeldrain direct file API (returns video/mp4 or archive directly with zero ads)
+        if host == "pixeldrain.com" || host == "www.pixeldrain.com" {
+            let path = parsed.path().trim_matches('/');
+            if let Some(id) = path.strip_prefix("u/") {
+                let clean_id = id.split('/').next().unwrap_or_default();
+                if !clean_id.is_empty() {
+                    return (format!("https://pixeldrain.com/api/file/{clean_id}"), true);
+                }
+            }
+            if path.starts_with("api/file/") {
+                return (trimmed.to_string(), true);
+            }
+        }
+
+        // Google Drive direct download confirmation bypass for virus-scan warning
+        if host == "drive.usercontent.google.com" && parsed.path().starts_with("/download") {
+            let has_confirm = parsed.query_pairs().any(|(k, _)| k == "confirm");
+            if !has_confirm {
+                parsed.query_pairs_mut().append_pair("confirm", "t");
+            }
+            return (parsed.to_string(), true);
+        }
+    }
+    (trimmed.to_string(), false)
+}
+
+/// Follows a single HTTP 301/302 redirect (e.g. `link.desustream.com/?id=...`) without downloading the destination body.
+pub async fn unwrap_single_redirect(url: &str, user_agent: &str, referer: Option<&str>) -> String {
+    let Ok(no_redir_client) = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(8))
+        .user_agent(user_agent)
+        .build()
+    else {
+        return url.to_string();
+    };
+
+    let mut req = no_redir_client.get(url);
+    if let Some(r) = referer {
+        req = req.header("Referer", r);
+    }
+    if let Ok(resp) = req.send().await {
+        if resp.status().is_redirection() {
+            if let Some(loc) = resp
+                .headers()
+                .get(reqwest::header::LOCATION)
+                .and_then(|v| v.to_str().ok())
+            {
+                if let Ok(base) = Url::parse(url) {
+                    if let Ok(joined) = base.join(loc.trim()) {
+                        return joined.to_string();
+                    }
+                }
+                return loc.trim().to_string();
+            }
+        }
+    }
+    url.to_string()
+}
+
+/// Extracts quality label (e.g. "1080p", "720p", "480p", "360p") from a quality heading or URL.
+pub fn parse_quality_label(input: &str) -> String {
+    infer_quality(input).to_string()
+}
 
 /// Extracts direct `.mp4` / `.m3u8` stream URLs and `.srt` / `.vtt` subtitles from an HTML page.
 pub fn extract_streams_from_html(
@@ -109,6 +184,8 @@ fn infer_quality(url: &str) -> &'static str {
         "720p"
     } else if lower.contains("480p") || lower.contains("480") {
         "480p"
+    } else if lower.contains("360p") || lower.contains("360") {
+        "360p"
     } else {
         "auto"
     }

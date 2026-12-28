@@ -28,11 +28,24 @@ uniffi::setup_scaffolding!();
 const DEFAULT_USER_AGENT: &str =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-/// Builds the shared rustls-backed HTTP client with 15s timeout and desktop User-Agent.
+/// Builds the shared rustls-backed HTTP client with 15s timeout and standard desktop browser headers.
 pub fn build_http_client() -> Result<reqwest::Client, CoreError> {
+    let mut headers = reqwest::header::HeaderMap::new();
+    headers.insert(
+        reqwest::header::ACCEPT,
+        reqwest::header::HeaderValue::from_static(
+            "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        ),
+    );
+    headers.insert(
+        reqwest::header::ACCEPT_LANGUAGE,
+        reqwest::header::HeaderValue::from_static("id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7"),
+    );
+
     reqwest::Client::builder()
         .timeout(Duration::from_secs(15))
         .user_agent(DEFAULT_USER_AGENT)
+        .default_headers(headers)
         .gzip(true)
         .build()
         .map_err(CoreError::from)
