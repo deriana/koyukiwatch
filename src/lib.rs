@@ -2,6 +2,7 @@ pub mod config;
 pub mod db;
 pub mod error;
 pub mod models;
+pub mod scraper;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -9,7 +10,9 @@ use std::time::Duration;
 
 use db::Database;
 use error::CoreError;
-use models::ScrapingSource;
+use models::{MediaItem, ScrapingSource, StreamSource};
+use scraper::generic::GenericHtmlProvider;
+use scraper::MediaProvider;
 
 uniffi::setup_scaffolding!();
 
@@ -80,6 +83,31 @@ impl CoreEngine {
 impl CoreEngine {
     pub async fn sync_remote_config(&self, config_url: String) -> Result<u32, CoreError> {
         config::sync_remote_config(&self.db, &self.http_client, &config_url).await
+    }
+
+    pub async fn search_media(
+        &self,
+        source_id: String,
+        query: String,
+        page: u32,
+    ) -> Result<Vec<MediaItem>, CoreError> {
+        let source = config::get_source(&self.db, &source_id)?;
+        let provider = GenericHtmlProvider::new(DEFAULT_USER_AGENT);
+        provider
+            .search(&self.db, &self.http_client, &source, &query, page)
+            .await
+    }
+
+    pub async fn get_stream_sources(
+        &self,
+        source_id: String,
+        page_url: String,
+    ) -> Result<Vec<StreamSource>, CoreError> {
+        let source = config::get_source(&self.db, &source_id)?;
+        let provider = GenericHtmlProvider::new(DEFAULT_USER_AGENT);
+        provider
+            .get_streams(&self.db, &self.http_client, &source, &page_url)
+            .await
     }
 }
 

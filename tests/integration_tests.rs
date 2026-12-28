@@ -154,3 +154,133 @@ async fn phase2_settings_and_remote_config_sync() {
         .expect("src_film_01");
     assert_eq!(after_v1.base_url, "https://v2-film.example.com");
 }
+
+#[tokio::test]
+async fn phase3_scraper_parses_html_extracts_streams_and_detects_redirect() {
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init");
+
+    let html_search = r#"
+        <html><body>
+            <article class="post">
+                <a class="thumb" href="/watch/frieren-ep-1"><img src="/img/frieren.jpg"/></a>
+                <h2 class="title">Frieren [1080p] Sub Indo</h2>
+            </article>
+            <article class="post">
+                <a class="thumb" href="/watch/dungeon-meshi"><img data-src="https://cdn.test/dm.jpg"/></a>
+                <h2 class="title">Dungeon Meshi</h2>
+            </article>
+        </body></html>
+    "#;
+
+    // Target server that serves search HTML and stream HTML
+    let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+    let target_addr = listener.local_addr().expect("addr");
+    let target_base = format!("http://{target_addr}");
+
+    let html_search_owned = html_search.to_string();
+    tokio::spawn(async move {
+        for _ in 0..2 {
+            if let Ok((mut stream, _)) = listener.accept().await {
+                let mut buf = [0u8; 2048];
+                let n = stream.read(&mut buf).await.unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let body = if req.contains("/watch/frieren-ep-1") {
+                    r#"<html><body>
+                        <video><source src="https://cdn.example.com/frieren_1080p.mp4" label="1080p"/></video>
+                        <track src="/subs/frieren.vtt" srclang="id"/>
+                    </body></html>"#
+                        .to_string()
+                } else {
+                    html_search_owned.clone()
+                };
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(resp.as_bytes()).await;
+                let _ = stream.shutdown().await;
+            }
+        }
+    });
+
+    // Redirect server (302) pointing to target_base
+    let redir_listener = TcpListener::bind("127.0.0.1:0").await.expect("bind redir");
+    let redir_addr = redir_listener.local_addr().expect("redir addr");
+    let redir_base = format!("http://{redir_addr}");
+    let target_base_clone = target_base.clone();
+    tokio::spawn(async move {
+        if let Ok((mut stream, _)) = redir_listener.accept().await {
+            let mut buf = [0u8; 2048];
+            let _ = stream.read(&mut buf).await;
+            let resp = format!(
+                "HTTP/1.1 302 Found\r\nLocation: {target_base_clone}/?s=frieren\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            );
+            let _ = stream.write_all(resp.as_bytes()).await;
+            let _ = stream.shutdown().await;
+        }
+    });
+
+    // Configure example_ref-style source via remote config pointing to redir_base
+    let cfg_json = format!(
+        r#"{{
+            "config_version": 5,
+            "sources": {{
+                "src_film_01": {{
+                    "base_url": "{redir_base}",
+                    "search_path_template": "/?s={{query}}",
+                    "item_selector": "article.post",
+                    "title_selector": "h2.title",
+                    "link_selector": "a.thumb",
+                    "poster_selector": "img",
+                    "is_enabled": true
+                }}
+            }}
+        }}"#
+    );
+    let cfg_url = spawn_mock_http_server("HTTP/1.1 200 OK", "application/json", &cfg_json).await;
+    engine
+        .sync_remote_config(format!("{cfg_url}/cfg.json"))
+        .await
+        .expect("sync");
+
+    let items = engine
+        .search_media("src_film_01".into(), "frieren".into(), 1)
+        .await
+        .expect("search_media");
+    assert_eq!(items.len(), 2);
+    assert_eq!(items[0].raw_title, "Frieren [1080p] Sub Indo");
+    assert_eq!(items[0].page_url, format!("{target_base}/watch/frieren-ep-1"));
+    assert_eq!(
+        items[0].thumbnail_url.as_deref(),
+        Some(format!("{target_base}/img/frieren.jpg").as_str())
+    );
+
+    // Verify Layer 3 auto-save redirect updated base_url to target_base
+    let src_after = engine
+        .list_sources()
+        .expect("list")
+        .into_iter()
+        .find(|s| s.source_id == "src_film_01")
+        .expect("src_film_01");
+    assert_eq!(src_after.base_url, target_base);
+
+    // Verify get_stream_sources extracts mp4, Referer header, and .vtt subtitle
+    let streams = engine
+        .get_stream_sources("src_film_01".into(), items[0].page_url.clone())
+        .await
+        .expect("get_stream_sources");
+    assert_eq!(streams.len(), 1);
+    assert_eq!(
+        streams[0].stream_url,
+        "https://cdn.example.com/frieren_1080p.mp4"
+    );
+    assert_eq!(streams[0].quality, "1080p");
+    assert!(!streams[0].is_hls);
+    assert_eq!(
+        streams[0].headers.get("Referer").map(String::as_str),
+        Some(items[0].page_url.as_str())
+    );
+    assert_eq!(streams[0].subtitles.len(), 1);
+    assert_eq!(streams[0].subtitles[0].format, "vtt");
+}
