@@ -1107,3 +1107,43 @@ fn feature4_unified_playback_queue_append_play_next_and_replace() {
     engine.clear_queue().expect("clear");
     assert!(engine.list_queue().expect("empty").is_empty());
 }
+
+#[test]
+fn feature5_unified_search_history_record_filter_and_clear() {
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init");
+
+    engine
+        .record_search_history("Frieren".into(), Some("anime".into()))
+        .expect("rec anime");
+    engine
+        .record_search_history("YOASOBI".into(), Some("music".into()))
+        .expect("rec music");
+    engine
+        .record_search_history("Batman".into(), Some("film".into()))
+        .expect("rec film");
+    // Re-recording Frieren deduplicates cleanly
+    engine
+        .record_search_history("Frieren".into(), Some("anime".into()))
+        .expect("dedup");
+
+    assert_eq!(engine.list_search_history(None, 10).expect("all").len(), 3);
+    let music_only = engine
+        .list_search_history(Some("music".into()), 10)
+        .expect("music");
+    assert_eq!(music_only.len(), 1);
+    assert_eq!(music_only[0].query, "YOASOBI");
+
+    // Delete single entry
+    engine
+        .delete_search_history(Some("Batman".into()), None)
+        .expect("del 1");
+    assert_eq!(engine.list_search_history(None, 10).expect("2 left").len(), 2);
+
+    // Clear all
+    engine.delete_search_history(None, None).expect("clear all");
+    assert!(engine
+        .list_search_history(None, 10)
+        .expect("empty")
+        .is_empty());
+}

@@ -22,8 +22,8 @@ use models::{
     CollectionSummary, DownloadJob, EpisodeStreamInfo, GenreItem, HomeCardItem, HomeFeed,
     LibraryItem, LocalSubtitle, LyricsResult, MediaDetailResponse, MediaItem, MetadataDetail,
     MusicHomeFeed, MusicStreamResult, MusicTrack, PlaybackTarget, QueueItem, QueueItemInput,
-    SaveWatchHistoryInput, ScheduleDay, ScrapingSource, SeasonItem, SourcePingResult, StreamSource,
-    UpsertLibraryItemInput, WatchHistoryItem,
+    SaveWatchHistoryInput, ScheduleDay, ScrapingSource, SearchHistoryEntry, SeasonItem,
+    SourcePingResult, StreamSource, UpsertLibraryItemInput, WatchHistoryItem,
 };
 use scraper::generic::GenericHtmlProvider;
 use scraper::MediaProvider;
@@ -331,6 +331,36 @@ impl CoreEngine {
     pub fn clear_queue(&self) -> Result<(), CoreError> {
         library::queue::clear_queue(&self.db)
     }
+
+    // --- Feature 5: Unified Search History ---
+
+    pub fn record_search_history(
+        &self,
+        query: String,
+        scope: Option<String>,
+    ) -> Result<SearchHistoryEntry, CoreError> {
+        library::search_history::record_search(&self.db, &query, scope.as_deref())
+    }
+
+    pub fn list_search_history(
+        &self,
+        scope: Option<String>,
+        limit: u32,
+    ) -> Result<Vec<SearchHistoryEntry>, CoreError> {
+        library::search_history::list_search_history(&self.db, scope.as_deref(), limit)
+    }
+
+    pub fn delete_search_history(
+        &self,
+        query: Option<String>,
+        scope: Option<String>,
+    ) -> Result<(), CoreError> {
+        library::search_history::delete_search_history(
+            &self.db,
+            query.as_deref(),
+            scope.as_deref(),
+        )
+    }
 }
 
 #[uniffi::export(async_runtime = "tokio")]
@@ -549,6 +579,12 @@ impl CoreEngine {
         source_id: Option<String>,
         page: u32,
     ) -> Result<Vec<MediaItem>, CoreError> {
+        let scope = match category.as_deref() {
+            Some("movie") | Some("series") => Some("film"),
+            Some("anime") => Some("anime"),
+            _ => Some("all"),
+        };
+        let _ = library::search_history::record_search(&self.db, &query, scope);
         home::search_all(
             &self.db,
             &self.http_client,
@@ -571,6 +607,7 @@ impl CoreEngine {
         source: Option<String>,
         limit: u32,
     ) -> Result<Vec<MusicTrack>, CoreError> {
+        let _ = library::search_history::record_search(&self.db, &query, Some("music"));
         music::search_music(&self.db, &self.http_client, &query, source.as_deref(), limit).await
     }
 

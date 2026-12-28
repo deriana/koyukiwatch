@@ -38,6 +38,13 @@ pub fn router() -> Router<AppState> {
             get(list_queue).post(enqueue_items).delete(clear_queue),
         )
         .route("/queue/{queue_id}", delete(remove_queue_item))
+        // Search History (Unified across Music, Film, Anime)
+        .route(
+            "/search-history",
+            get(list_search_history)
+                .post(record_search_history)
+                .delete(delete_search_history),
+        )
         // Playback, Watch History, Downloads, Subtitles
         .route("/playback/resolve", post(resolve_playback))
         .route(
@@ -353,6 +360,58 @@ async fn remove_queue_item(
 async fn clear_queue(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
     state.engine.clear_queue()?;
     Ok(ok(serde_json::json!({ "cleared": true })))
+}
+
+#[derive(Deserialize)]
+struct SearchHistoryListQuery {
+    scope: Option<String>,
+    limit: Option<u32>,
+}
+
+#[derive(Deserialize)]
+struct RecordSearchBody {
+    query: String,
+    scope: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct DeleteSearchQuery {
+    query: Option<String>,
+    scope: Option<String>,
+}
+
+async fn list_search_history(
+    State(state): State<AppState>,
+    Query(q): Query<SearchHistoryListQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    let items = state
+        .engine
+        .list_search_history(q.scope, q.limit.unwrap_or(15))?;
+    let count = items.len();
+    Ok(ok_meta(
+        items,
+        ApiMeta {
+            page: None,
+            source_id: None,
+            count: Some(count),
+        },
+    ))
+}
+
+async fn record_search_history(
+    State(state): State<AppState>,
+    Json(body): Json<RecordSearchBody>,
+) -> Result<impl IntoResponse, ApiError> {
+    let entry = state.engine.record_search_history(body.query, body.scope)?;
+    Ok(ok(entry))
+}
+
+async fn delete_search_history(
+    State(state): State<AppState>,
+    Query(q): Query<DeleteSearchQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    state.engine.delete_search_history(q.query, q.scope)?;
+    Ok(ok(serde_json::json!({ "deleted": true })))
 }
 
 async fn resolve_playback(

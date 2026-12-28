@@ -468,3 +468,12 @@ pub struct QueueItemInput {
     pub page_url: String,
     pub stream_hint: Option<String>,
 }
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct SearchHistoryEntry {
+    pub id: i64,
+    pub query: String,
+    /// "all" | "anime" | "film" | "music"
+    pub scope: String,
+    pub searched_at: i64,
+}

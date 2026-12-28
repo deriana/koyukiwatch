@@ -139,3 +139,13 @@ CREATE TABLE IF NOT EXISTS play_queue (
 );
 
 CREATE INDEX IF NOT EXISTS idx_play_queue_pos ON play_queue(position ASC);
+
+CREATE TABLE IF NOT EXISTS search_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    query TEXT NOT NULL,
+    scope TEXT NOT NULL DEFAULT 'all', -- 'all' | 'anime' | 'film' | 'music'
+    searched_at INTEGER NOT NULL,
+    UNIQUE(query, scope)
+);
+
+CREATE INDEX IF NOT EXISTS idx_search_history_time ON search_history(searched_at DESC);
