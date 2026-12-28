@@ -5,7 +5,7 @@ use axum::response::IntoResponse;
 use axum::routing::{delete, get, patch, post, put};
 use axum::{Json, Router};
 use core_rust::models::{
-    AddCollectionItemInput, SaveWatchHistoryInput, UpsertLibraryItemInput,
+    AddCollectionItemInput, QueueItemInput, SaveWatchHistoryInput, UpsertLibraryItemInput,
 };
 use serde::Deserialize;
 
@@ -32,6 +32,12 @@ pub fn router() -> Router<AppState> {
         .route("/library", get(list_library).put(upsert_library_item))
         .route("/library/{media_id}", delete(remove_library_item))
         .route("/library/{media_id}/favorite", post(toggle_favorite))
+        // Playback Queue (Up Next)
+        .route(
+            "/queue",
+            get(list_queue).post(enqueue_items).delete(clear_queue),
+        )
+        .route("/queue/{queue_id}", delete(remove_queue_item))
         // Playback, Watch History, Downloads, Subtitles
         .route("/playback/resolve", post(resolve_playback))
         .route(
@@ -298,6 +304,55 @@ async fn remove_library_item(
 ) -> Result<impl IntoResponse, ApiError> {
     state.engine.remove_library_item(media_id)?;
     Ok(ok(serde_json::json!({ "deleted": true })))
+}
+
+#[derive(Deserialize)]
+struct EnqueueBody {
+    items: Vec<QueueItemInput>,
+    mode: Option<String>,
+}
+
+async fn list_queue(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
+    let items = state.engine.list_queue()?;
+    let count = items.len();
+    Ok(ok_meta(
+        items,
+        ApiMeta {
+            page: None,
+            source_id: None,
+            count: Some(count),
+        },
+    ))
+}
+
+async fn enqueue_items(
+    State(state): State<AppState>,
+    Json(body): Json<EnqueueBody>,
+) -> Result<impl IntoResponse, ApiError> {
+    let mode = body.mode.unwrap_or_else(|| "append".to_string());
+    let items = state.engine.enqueue_items(body.items, mode)?;
+    let count = items.len();
+    Ok(ok_meta(
+        items,
+        ApiMeta {
+            page: None,
+            source_id: None,
+            count: Some(count),
+        },
+    ))
+}
+
+async fn remove_queue_item(
+    State(state): State<AppState>,
+    Path(queue_id): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    state.engine.remove_queue_item(queue_id)?;
+    Ok(ok(serde_json::json!({ "deleted": true })))
+}
+
+async fn clear_queue(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
+    state.engine.clear_queue()?;
+    Ok(ok(serde_json::json!({ "cleared": true })))
 }
 
 async fn resolve_playback(

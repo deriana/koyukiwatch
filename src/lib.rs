@@ -21,8 +21,8 @@ use models::{
     AddCollectionItemInput, ArtistDetail, BatchPackage, CollectionItem, CollectionItemEntry,
     CollectionSummary, DownloadJob, EpisodeStreamInfo, GenreItem, HomeCardItem, HomeFeed,
     LibraryItem, LocalSubtitle, LyricsResult, MediaDetailResponse, MediaItem, MetadataDetail,
-    MusicHomeFeed, MusicStreamResult, MusicTrack, PlaybackTarget, SaveWatchHistoryInput,
-    ScheduleDay, ScrapingSource, SeasonItem, SourcePingResult, StreamSource,
+    MusicHomeFeed, MusicStreamResult, MusicTrack, PlaybackTarget, QueueItem, QueueItemInput,
+    SaveWatchHistoryInput, ScheduleDay, ScrapingSource, SeasonItem, SourcePingResult, StreamSource,
     UpsertLibraryItemInput, WatchHistoryItem,
 };
 use scraper::generic::GenericHtmlProvider;
@@ -308,6 +308,28 @@ impl CoreEngine {
 
     pub fn remove_library_item(&self, media_id: String) -> Result<(), CoreError> {
         library::favorites::remove_library_item(&self.db, &media_id)
+    }
+
+    // --- Feature 4: Unified Playback Queue (Up Next) ---
+
+    pub fn list_queue(&self) -> Result<Vec<QueueItem>, CoreError> {
+        library::queue::list_queue(&self.db)
+    }
+
+    pub fn enqueue_items(
+        &self,
+        items: Vec<QueueItemInput>,
+        mode: String,
+    ) -> Result<Vec<QueueItem>, CoreError> {
+        library::queue::enqueue_items(&self.db, items, &mode)
+    }
+
+    pub fn remove_queue_item(&self, queue_id: String) -> Result<(), CoreError> {
+        library::queue::remove_queue_item(&self.db, &queue_id)
+    }
+
+    pub fn clear_queue(&self) -> Result<(), CoreError> {
+        library::queue::clear_queue(&self.db)
     }
 }
 

@@ -439,3 +439,32 @@ pub struct UpsertLibraryItemInput {
     pub user_rating: Option<f64>,
     pub notes: Option<String>,
 }
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct QueueItem {
+    pub queue_id: String,
+    pub media_id: String,
+    pub episode_id: String,
+    pub media_type: String,
+    pub source_id: String,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub thumbnail_url: Option<String>,
+    pub page_url: String,
+    pub stream_hint: Option<String>,
+    pub position: i64,
+    pub added_at: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct QueueItemInput {
+    pub media_id: String,
+    pub episode_id: Option<String>,
+    pub media_type: String,
+    pub source_id: String,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub thumbnail_url: Option<String>,
+    pub page_url: String,
+    pub stream_hint: Option<String>,
+}

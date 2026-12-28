@@ -1056,3 +1056,54 @@ fn feature3_upgraded_unified_playback_history_and_most_played() {
         .expect("clear music");
     assert_eq!(engine.list_watch_history(10).expect("remaining").len(), 1);
 }
+
+#[test]
+fn feature4_unified_playback_queue_append_play_next_and_replace() {
+    use core_rust::models::QueueItemInput;
+
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init");
+
+    let mk = |id: &str, mt: &str, title: &str| QueueItemInput {
+        media_id: id.into(),
+        episode_id: None,
+        media_type: mt.into(),
+        source_id: "src".into(),
+        title: title.into(),
+        subtitle: None,
+        thumbnail_url: None,
+        page_url: format!("https://example.test/{id}"),
+        stream_hint: None,
+    };
+
+    // Append 2 items
+    let q = engine
+        .enqueue_items(vec![mk("s1", "music", "Song 1"), mk("s2", "music", "Song 2")], "append".into())
+        .expect("append");
+    assert_eq!(q.len(), 2);
+    assert_eq!(q[0].media_id, "s1");
+
+    // Play Next inserts at front (position 0)
+    let q2 = engine
+        .enqueue_items(vec![mk("a1", "anime", "Ep Next")], "play_next".into())
+        .expect("play_next");
+    assert_eq!(q2.len(), 3);
+    assert_eq!(q2[0].media_id, "a1");
+    assert_eq!(q2[1].media_id, "s1");
+
+    // Remove 1 item
+    engine
+        .remove_queue_item(q2[0].queue_id.clone())
+        .expect("remove");
+    assert_eq!(engine.list_queue().expect("list").len(), 2);
+
+    // Replace wipes queue
+    let q3 = engine
+        .enqueue_items(vec![mk("m1", "movie", "Marathon Movie")], "replace".into())
+        .expect("replace");
+    assert_eq!(q3.len(), 1);
+    assert_eq!(q3[0].media_id, "m1");
+
+    engine.clear_queue().expect("clear");
+    assert!(engine.list_queue().expect("empty").is_empty());
+}

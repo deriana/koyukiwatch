@@ -122,3 +122,20 @@ CREATE TABLE IF NOT EXISTS library_items (
 
 CREATE INDEX IF NOT EXISTS idx_library_type_status
     ON library_items(media_type, status, is_favorite);
+
+CREATE TABLE IF NOT EXISTS play_queue (
+    queue_id TEXT PRIMARY KEY,
+    media_id TEXT NOT NULL,
+    episode_id TEXT NOT NULL DEFAULT '',
+    media_type TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    subtitle TEXT,
+    thumbnail_url TEXT,
+    page_url TEXT NOT NULL,
+    stream_hint TEXT,
+    position INTEGER NOT NULL,
+    added_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_play_queue_pos ON play_queue(position ASC);
