@@ -466,11 +466,15 @@ async fn movie_catalog(
 ) -> Result<impl IntoResponse, ApiError> {
     let items = state.engine.list_movie_catalog(q.media_type).await?;
     let count = items.len();
+    let sid = items
+        .first()
+        .map(|i| i.source_id.clone())
+        .unwrap_or_else(|| "src_film_02".to_string());
     Ok(ok_meta(
         items,
         ApiMeta {
             page: Some(1),
-            source_id: Some("src_film_01".to_string()),
+            source_id: Some(sid),
             count: Some(count),
         },
     ))

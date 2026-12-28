@@ -2,6 +2,7 @@ pub mod extractor;
 pub mod generic;
 pub mod idlix;
 pub mod kusonime;
+pub mod lk21;
 pub mod otakudesu;
 
 use url::Url;

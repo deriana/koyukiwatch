@@ -13,7 +13,7 @@ use crate::scraper::extractor::{
     normalize_direct_host_url, parse_quality_label, unwrap_single_redirect,
 };
 use crate::scraper::generic::GenericHtmlProvider;
-use crate::scraper::{fetch_html_with_redirect_check, idlix, kusonime, otakudesu, MediaProvider};
+use crate::scraper::{fetch_html_with_redirect_check, idlix, kusonime, lk21, otakudesu, MediaProvider};
 
 /// Unified Home feed combining local Continue Watching, Offline Downloads, Movies, and Anime rows.
 pub async fn get_home_feed(db: &Database, client: &reqwest::Client) -> Result<HomeFeed, CoreError> {
@@ -160,7 +160,7 @@ pub async fn get_anime_home(
     Ok(HomeFeed { hero, rows })
 }
 
-/// Movies & Series home feed from IDLIX SSR catalog.
+/// Movies & Series home feed prioritizing active SSR source (`src_film_02` LK21) with IDLIX fallback.
 pub async fn get_movies_home(
     db: &Database,
     client: &reqwest::Client,
@@ -168,18 +168,36 @@ pub async fn get_movies_home(
     let mut rows = Vec::new();
     let mut hero = Vec::new();
 
-    if let Ok(film) = config::get_source(db, "src_film_01") {
-        if film.is_enabled && !film.base_url.trim().is_empty() {
+    if let Ok(lk) = config::get_source(db, "src_film_02") {
+        if lk.is_enabled && !lk.base_url.trim().is_empty() {
             if let Ok((html, final_url)) =
-                fetch_html_with_redirect_check(db, client, &film, &film.base_url).await
+                fetch_html_with_redirect_check(db, client, &lk, &lk.base_url).await
             {
-                let idlix_rows = idlix::parse_home_rows(&html, &final_url, &film.source_id);
-                if let Some(first_row) = idlix_rows.first() {
+                let lk_rows = lk21::parse_home_rows(&html, &final_url, &lk.source_id);
+                if let Some(first_row) = lk_rows.first() {
                     for card in first_row.items.iter().take(3) {
                         hero.push(card_to_hero(card));
                     }
                 }
-                rows.extend(idlix_rows);
+                rows.extend(lk_rows);
+            }
+        }
+    }
+
+    if rows.is_empty() {
+        if let Ok(film) = config::get_source(db, "src_film_01") {
+            if film.is_enabled && !film.base_url.trim().is_empty() {
+                if let Ok((html, final_url)) =
+                    fetch_html_with_redirect_check(db, client, &film, &film.base_url).await
+                {
+                    let idlix_rows = idlix::parse_home_rows(&html, &final_url, &film.source_id);
+                    if let Some(first_row) = idlix_rows.first() {
+                        for card in first_row.items.iter().take(3) {
+                            hero.push(card_to_hero(card));
+                        }
+                    }
+                    rows.extend(idlix_rows);
+                }
             }
         }
     }
@@ -293,6 +311,15 @@ pub async fn list_genres(
     }
 
     if cat == "all" || cat == "movie" || cat == "series" {
+        if let Ok(lk) = config::get_source(db, "src_film_02") {
+            if lk.is_enabled && !lk.base_url.is_empty() {
+                if let Ok((html, final_url)) =
+                    fetch_html_with_redirect_check(db, client, &lk, &lk.base_url).await
+                {
+                    genres.extend(lk21::parse_genre_list(&html, &final_url, &lk.source_id));
+                }
+            }
+        }
         if let Ok(film) = config::get_source(db, "src_film_01") {
             if film.is_enabled && !film.base_url.is_empty() {
                 let url = format!("{}/genre", film.base_url.trim_end_matches('/'));
@@ -320,7 +347,7 @@ pub async fn browse_by_genre(
     let resolved_source_id = match source_id {
         Some(id) if !id.is_empty() => id,
         _ => match category.unwrap_or("anime").to_lowercase().as_str() {
-            "movie" | "series" => "src_film_01",
+            "movie" | "series" => "src_film_02",
             _ => "src_anime_01",
         },
     };
@@ -347,6 +374,16 @@ pub async fn browse_by_genre(
             let (html, final_url) =
                 fetch_html_with_redirect_check(db, client, &source, &target).await?;
             Ok(kusonime::parse_card_list(&html, &final_url, &source.source_id))
+        }
+        "src_film_02" => {
+            let target = if page > 1 {
+                format!("{base}/genre/{slug}/page/{page}/")
+            } else {
+                format!("{base}/genre/{slug}/")
+            };
+            let (html, final_url) =
+                fetch_html_with_redirect_check(db, client, &source, &target).await?;
+            Ok(lk21::parse_article_cards(&html, &final_url, &source.source_id))
         }
         _ => {
             let target = format!("{base}/genre/{slug}");
@@ -386,12 +423,39 @@ pub async fn browse_anime_season(
     Ok(kusonime::parse_card_list(&html, &final_url, &source.source_id))
 }
 
-/// Lists movie or series catalog from IDLIX SSR (`/movie` or `/series`).
+/// Lists movie or series catalog from active movie source (`src_film_02` LK21, with `src_film_01` fallback).
 pub async fn list_movie_catalog(
     db: &Database,
     client: &reqwest::Client,
     media_type: Option<&str>,
 ) -> Result<Vec<HomeCardItem>, CoreError> {
+    if let Ok(lk) = config::get_source(db, "src_film_02") {
+        if lk.is_enabled && !lk.base_url.trim().is_empty() {
+            let base = lk.base_url.trim_end_matches('/');
+            let is_series = media_type
+                .map(|t| t.eq_ignore_ascii_case("series") || t.eq_ignore_ascii_case("tv"))
+                .unwrap_or(false);
+            let target = if is_series {
+                format!("{base}/?s=&post_type=tv")
+            } else {
+                format!("{base}/")
+            };
+            let (html, final_url) = fetch_html_with_redirect_check(db, client, &lk, &target).await?;
+            let cards = lk21::parse_article_cards(&html, &final_url, &lk.source_id);
+            if !cards.is_empty() || !is_series {
+                return Ok(cards);
+            }
+            // Fallback for series: extract Serial Terbaru row from LK21 home
+            let rows = lk21::parse_home_rows(&html, &final_url, &lk.source_id);
+            if let Some(serial_row) = rows
+                .into_iter()
+                .find(|r| r.title.to_lowercase().contains("serial"))
+            {
+                return Ok(serial_row.items);
+            }
+        }
+    }
+
     let source = config::get_source(db, "src_film_01")?;
     let base = source.base_url.trim_end_matches('/');
     let path = if media_type
@@ -432,6 +496,7 @@ pub async fn get_media_detail(
     let mut detail = match source_id {
         "src_anime_01" => otakudesu::parse_detail(&html, &final_url, source_id),
         "src_anime_02" => kusonime::parse_detail_and_batch(&html, &final_url, source_id),
+        "src_film_02" => lk21::parse_detail(&html, &final_url, source_id),
         _ => idlix::parse_detail(&html, &final_url, source_id),
     };
 
@@ -456,6 +521,9 @@ pub async fn get_episode_streams(
 ) -> Result<EpisodeStreamInfo, CoreError> {
     let source = config::get_source(db, source_id)?;
     let (html, final_url) = fetch_html_with_redirect_check(db, client, &source, page_url).await?;
+    if source_id == "src_film_02" {
+        return Ok(lk21::parse_watch_streams(&html, &final_url, user_agent));
+    }
     let mut info = otakudesu::parse_episode_streams(&html, &final_url, user_agent);
 
     // Concurrently unwrap redirect wrappers (e.g. link.desustream.com/?id=...) and convert Pixeldrain links
@@ -520,13 +588,16 @@ pub async fn get_episode_streams(
     Ok(info)
 }
 
-/// Resolves an Otakudesu mirror `data-content` payload via `admin-ajax.php`.
+/// Resolves a mirror stream (`admin-ajax.php` for Otakudesu, or `?player=N` server tab for LK21).
 pub async fn resolve_mirror_stream(
     db: &Database,
     client: &reqwest::Client,
     source_id: &str,
     data_content: &str,
 ) -> Result<Option<String>, CoreError> {
+    if source_id == "src_film_02" {
+        return lk21::resolve_server_tab(client, data_content).await;
+    }
     let source = config::get_source(db, source_id)?;
     otakudesu::resolve_mirror_ajax(client, &source.base_url, data_content).await
 }

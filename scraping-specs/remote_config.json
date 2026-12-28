@@ -1,7 +1,7 @@
 {
-  "config_version": 2,
+  "config_version": 3,
   "updated_at": "2026-12-28T00:00:00Z",
-  "notes": "Updated src_anime_02 from blocked alqanime.net to verified SSR batch source kusonime.com. src_anime_01 (otakudesu.host) handles per-episode streaming/download; src_anime_02 (kusonime.com) handles batch downloads.",
+  "notes": "Activated verified SSR movie/series source src_film_02 (tv2.layarkaca21.dad) alongside src_anime_01 (otakudesu.host) and src_anime_02 (kusonime.com).",
   "sources": {
     "src_anime_01": {
       "category": "anime",
@@ -21,6 +21,16 @@
       "title_selector": "h2.episodeye a",
       "link_selector": "h2.episodeye a",
       "poster_selector": "div.thumbz img",
+      "is_enabled": true
+    },
+    "src_film_02": {
+      "category": "movie",
+      "base_url": "https://tv2.layarkaca21.dad",
+      "search_path_template": "/?s={query}",
+      "item_selector": "article.item-infinite",
+      "title_selector": "h2.entry-title a",
+      "link_selector": "h2.entry-title a",
+      "poster_selector": "div.content-thumbnail img",
       "is_enabled": true
     },
     "src_film_01": {

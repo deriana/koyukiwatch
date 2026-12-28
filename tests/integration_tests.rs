@@ -627,4 +627,42 @@ fn stage2_site_parsers_otakudesu_kusonime_and_idlix() {
         kusonime::parse_card_list_paged(kuso_bd_az, "https://kusonime.com", "src_anime_02", 1);
     assert_eq!(bd_items.len(), 1);
     assert_eq!(bd_items[0].raw_title, "Frieren BD");
+
+    // 5. LK21: cards, detail, and watch server tabs
+    use core_rust::scraper::lk21;
+    let lk_html = r#"
+        <article class="item-infinite">
+            <div class="content-thumbnail"><img src="/poster.jpg"/></div>
+            <div class="gmr-rating-item">7.5</div>
+            <div class="gmr-quality-item">HD</div>
+            <h2 class="entry-title"><a href="/o-m-operation-mole-2026/">O.M: Operation Mole (2026)</a></h2>
+        </article>
+    "#;
+    let lk_cards = lk21::parse_article_cards(lk_html, "https://tv2.layarkaca21.dad", "src_film_02");
+    assert_eq!(lk_cards.len(), 1);
+    assert_eq!(lk_cards[0].raw_title, "O.M: Operation Mole (2026)");
+    assert_eq!(lk_cards[0].badge.as_deref(), Some("HD"));
+
+    let lk_watch = r#"
+        <h1 class="entry-title">O.M: Operation Mole (2026)</h1>
+        <div class="gmr-embed-responsive"><iframe src="https://byseqekaho.com/e/abc"></iframe></div>
+        <ul class="muvipro-player-tabs">
+            <li><a href="/o-m-operation-mole-2026/" class="active">Server 1</a></li>
+            <li><a href="/o-m-operation-mole-2026/?player=2">Server 2</a></li>
+        </ul>
+    "#;
+    let lk_streams = lk21::parse_watch_streams(
+        lk_watch,
+        "https://tv2.layarkaca21.dad/o-m-operation-mole-2026/",
+        "UA",
+    );
+    assert_eq!(
+        lk_streams.default_embed_url.as_deref(),
+        Some("https://byseqekaho.com/e/abc")
+    );
+    assert_eq!(lk_streams.mirrors.len(), 2);
+    assert_eq!(
+        lk_streams.mirrors[1].data_content,
+        "https://tv2.layarkaca21.dad/o-m-operation-mole-2026/?player=2"
+    );
 }
