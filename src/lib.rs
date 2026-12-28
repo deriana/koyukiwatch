@@ -441,8 +441,15 @@ impl CoreEngine {
         &self,
         track_name: String,
         artist_name: Option<String>,
+        duration_secs: Option<u32>,
     ) -> Result<LyricsResult, CoreError> {
-        music::get_lyrics(&self.http_client, &track_name, artist_name.as_deref()).await
+        music::get_lyrics(
+            &self.http_client,
+            &track_name,
+            artist_name.as_deref(),
+            duration_secs,
+        )
+        .await
     }
 
     pub async fn get_artist_info(&self, artist_name: String) -> Result<ArtistDetail, CoreError> {

@@ -740,18 +740,29 @@ async fn stage4_free_movie_metadata_and_music_lyrics_artist_mocks() {
     assert_eq!(mv_meta.external_id.as_deref(), Some("tt1375666"));
     assert_eq!(mv_meta.credits.len(), 2);
 
-    // 3. LRCLIB synced lyrics mock
+    // 3. LRCLIB synced lyrics mock + LRC parser
+    use core_rust::music::lyrics::parse_lrc;
+    let parsed_lines = parse_lrc("[ti:Idol]\n[00:10.50][01:02.125] Chorus line\n[00:01.20] Intro");
+    assert_eq!(parsed_lines.len(), 3);
+    assert_eq!(parsed_lines[0].time_ms, 1200);
+    assert_eq!(parsed_lines[0].text, "Intro");
+    assert_eq!(parsed_lines[1].time_ms, 10500);
+    assert_eq!(parsed_lines[2].time_ms, 62125);
+
     let lrc_srv = spawn_mock_http_server(
         "HTTP/1.1 200 OK",
         "application/json",
-        r#"{"trackName":"Idol","artistName":"YOASOBI","albumName":"The Book 3","duration":213.0,"instrumental":false,"plainLyrics":"Muteki no egao","syncedLyrics":"[00:01.00] Muteki no egao"}"#,
+        r#"{"trackName":"Idol","artistName":"YOASOBI","albumName":"The Book 3","duration":213.0,"instrumental":false,"plainLyrics":"Muteki no egao","syncedLyrics":"[00:01.00] Muteki no egao\n[00:04.25] Shiritai"}"#,
     )
     .await;
-    let lyr = get_lyrics_with_urls(&client, &lrc_srv, &lrc_srv, "Idol", Some("YOASOBI"))
+    let lyr = get_lyrics_with_urls(&client, &lrc_srv, &lrc_srv, "Idol", Some("YOASOBI"), Some(213))
         .await
         .expect("lyrics");
     assert_eq!(lyr.track_name, "Idol");
     assert!(lyr.synced_lyrics.is_some());
+    assert_eq!(lyr.synced_lines.len(), 2);
+    assert_eq!(lyr.synced_lines[0].time_ms, 1000);
+    assert_eq!(lyr.synced_lines[1].time_ms, 4250);
 
     // 4. Deezer artist + Wikipedia bio mock
     let dz_listener = TcpListener::bind("127.0.0.1:0").await.expect("bind dz");

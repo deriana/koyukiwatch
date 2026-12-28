@@ -136,8 +136,9 @@ pub async fn get_lyrics(
     client: &reqwest::Client,
     track_name: &str,
     artist_name: Option<&str>,
+    duration_secs: Option<u32>,
 ) -> Result<LyricsResult, CoreError> {
-    lyrics::get_lyrics(client, track_name, artist_name).await
+    lyrics::get_lyrics(client, track_name, artist_name, duration_secs).await
 }
 
 pub async fn get_artist_info(

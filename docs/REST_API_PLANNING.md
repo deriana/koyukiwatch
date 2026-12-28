@@ -69,7 +69,7 @@
 | `GET` | `/api/v1/music/home` | — | Tab Music (YouTube Music Home Shelves + SoundCloud Picks) |
 | `GET` | `/api/v1/music/search` | `q`, `source=all\|ytmusic\|soundcloud`, `limit=10` | Cari lagu dari YouTube Music & SoundCloud (0 API key) |
 | `GET` | `/api/v1/music/stream` | `source`, `track_id`, `stream_hint?`, `title?`, `artist?` | Resolve direct audio `.m3u8`/`.mp3` SoundCloud (bebas iklan) & embed/fallback audio untuk YouTube Music |
-| `GET` | `/api/v1/music/lyrics` | `track`, `artist?` | Lirik lagu synced (`.lrc` timestamp) & plain text via LRCLIB (0 API key) |
+| `GET` | `/api/v1/music/lyrics` | `track`, `artist?`, `duration?` | Lirik lagu synced (`.lrc` mentah + array siap pakai `synced_lines: [{ time_ms, text }]`) & plain text via LRCLIB (0 API key) |
 | `GET` | `/api/v1/music/artist` | `name` | Profil musisi lengkap: foto HD, bio Wikipedia, jumlah fans, top tracks, & daftar album via Deezer (0 API key) |
 
 ---

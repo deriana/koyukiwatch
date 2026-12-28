@@ -282,6 +282,12 @@ pub struct MusicStreamResult {
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct LyricLine {
+    pub time_ms: i64,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
 pub struct LyricsResult {
     pub track_name: String,
     pub artist_name: String,
@@ -290,6 +296,7 @@ pub struct LyricsResult {
     pub instrumental: bool,
     pub plain_lyrics: Option<String>,
     pub synced_lyrics: Option<String>,
+    pub synced_lines: Vec<LyricLine>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]

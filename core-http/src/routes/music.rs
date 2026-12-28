@@ -36,6 +36,7 @@ struct MusicStreamQuery {
 struct LyricsQuery {
     track: String,
     artist: Option<String>,
+    duration: Option<u32>,
 }
 
 #[derive(Deserialize)]
@@ -91,7 +92,10 @@ async fn lyrics(
             msg: "Query parameter 'track' cannot be empty".to_string(),
         }));
     }
-    let res = state.engine.get_lyrics(q.track, q.artist).await?;
+    let res = state
+        .engine
+        .get_lyrics(q.track, q.artist, q.duration)
+        .await?;
     Ok(ok(res))
 }
 
