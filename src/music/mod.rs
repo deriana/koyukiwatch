@@ -133,12 +133,22 @@ pub async fn get_music_stream(
 }
 
 pub async fn get_lyrics(
+    db: &Database,
     client: &reqwest::Client,
     track_name: &str,
     artist_name: Option<&str>,
     duration_secs: Option<u32>,
 ) -> Result<LyricsResult, CoreError> {
-    lyrics::get_lyrics(client, track_name, artist_name, duration_secs).await
+    // Offline-first lyrics cache lookup
+    if let Ok(Some(cached)) =
+        crate::library::storage::get_cached_lyrics(db, track_name, artist_name)
+    {
+        return Ok(cached);
+    }
+
+    let fetched = lyrics::get_lyrics(client, track_name, artist_name, duration_secs).await?;
+    let _ = crate::library::storage::save_cached_lyrics(db, track_name, artist_name, &fetched);
+    Ok(fetched)
 }
 
 pub async fn get_artist_info(

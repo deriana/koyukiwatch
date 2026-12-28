@@ -477,3 +477,21 @@ pub struct SearchHistoryEntry {
     pub scope: String,
     pub searched_at: i64,
 }
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct StorageSummary {
+    pub downloads_bytes: i64,
+    pub downloads_count: i64,
+    pub subtitles_bytes: i64,
+    pub subtitles_count: i64,
+    pub db_bytes: i64,
+    pub metadata_cache_count: i64,
+    pub lyrics_cache_count: i64,
+    pub total_bytes: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct CacheCleanResult {
+    pub expired_metadata_removed: i64,
+    pub vacuumed: bool,
+}

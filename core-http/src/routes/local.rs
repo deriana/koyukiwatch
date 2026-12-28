@@ -45,6 +45,9 @@ pub fn router() -> Router<AppState> {
                 .post(record_search_history)
                 .delete(delete_search_history),
         )
+        // Offline Storage & Cache Cleaner
+        .route("/storage", get(storage_summary))
+        .route("/storage/clean-cache", post(clean_cache))
         // Playback, Watch History, Downloads, Subtitles
         .route("/playback/resolve", post(resolve_playback))
         .route(
@@ -412,6 +415,14 @@ async fn delete_search_history(
 ) -> Result<impl IntoResponse, ApiError> {
     state.engine.delete_search_history(q.query, q.scope)?;
     Ok(ok(serde_json::json!({ "deleted": true })))
+}
+
+async fn storage_summary(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
+    Ok(ok(state.engine.get_storage_summary()?))
+}
+
+async fn clean_cache(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
+    Ok(ok(state.engine.clean_expired_cache()?))
 }
 
 async fn resolve_playback(

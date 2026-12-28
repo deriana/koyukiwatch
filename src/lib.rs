@@ -18,12 +18,13 @@ use std::time::Duration;
 use db::Database;
 use error::CoreError;
 use models::{
-    AddCollectionItemInput, ArtistDetail, BatchPackage, CollectionItem, CollectionItemEntry,
-    CollectionSummary, DownloadJob, EpisodeStreamInfo, GenreItem, HomeCardItem, HomeFeed,
-    LibraryItem, LocalSubtitle, LyricsResult, MediaDetailResponse, MediaItem, MetadataDetail,
-    MusicHomeFeed, MusicStreamResult, MusicTrack, PlaybackTarget, QueueItem, QueueItemInput,
-    SaveWatchHistoryInput, ScheduleDay, ScrapingSource, SearchHistoryEntry, SeasonItem,
-    SourcePingResult, StreamSource, UpsertLibraryItemInput, WatchHistoryItem,
+    AddCollectionItemInput, ArtistDetail, BatchPackage, CacheCleanResult, CollectionItem,
+    CollectionItemEntry, CollectionSummary, DownloadJob, EpisodeStreamInfo, GenreItem,
+    HomeCardItem, HomeFeed, LibraryItem, LocalSubtitle, LyricsResult, MediaDetailResponse,
+    MediaItem, MetadataDetail, MusicHomeFeed, MusicStreamResult, MusicTrack, PlaybackTarget,
+    QueueItem, QueueItemInput, SaveWatchHistoryInput, ScheduleDay, ScrapingSource,
+    SearchHistoryEntry, SeasonItem, SourcePingResult, StorageSummary, StreamSource,
+    UpsertLibraryItemInput, WatchHistoryItem,
 };
 use scraper::generic::GenericHtmlProvider;
 use scraper::MediaProvider;
@@ -361,6 +362,16 @@ impl CoreEngine {
             scope.as_deref(),
         )
     }
+
+    // --- Feature 6: Offline Storage & Cache Cleaner ---
+
+    pub fn get_storage_summary(&self) -> Result<StorageSummary, CoreError> {
+        library::storage::get_storage_summary(&self.db, &self.data_dir)
+    }
+
+    pub fn clean_expired_cache(&self) -> Result<CacheCleanResult, CoreError> {
+        library::storage::clean_expired_cache(&self.db)
+    }
 }
 
 #[uniffi::export(async_runtime = "tokio")]
@@ -638,6 +649,7 @@ impl CoreEngine {
         duration_secs: Option<u32>,
     ) -> Result<LyricsResult, CoreError> {
         music::get_lyrics(
+            &self.db,
             &self.http_client,
             &track_name,
             artist_name.as_deref(),

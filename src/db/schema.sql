@@ -149,3 +149,14 @@ CREATE TABLE IF NOT EXISTS search_history (
 );
 
 CREATE INDEX IF NOT EXISTS idx_search_history_time ON search_history(searched_at DESC);
+
+CREATE TABLE IF NOT EXISTS lyrics_cache (
+    cache_key TEXT PRIMARY KEY,
+    track_name TEXT NOT NULL,
+    artist_name TEXT NOT NULL,
+    album_name TEXT,
+    duration_secs REAL,
+    plain_lyrics TEXT,
+    synced_lyrics TEXT,
+    updated_at INTEGER NOT NULL
+);

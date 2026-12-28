@@ -1147,3 +1147,80 @@ fn feature5_unified_search_history_record_filter_and_clear() {
         .expect("empty")
         .is_empty());
 }
+
+#[tokio::test]
+async fn feature6_offline_lyrics_cache_storage_summary_and_cleaner() {
+    use core_rust::library::storage::save_cached_lyrics;
+    use core_rust::metadata::save_cache_row;
+    use core_rust::models::{LyricLine, LyricsResult, MetadataDetail};
+
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init");
+
+    // 1. Seed offline lyrics cache and verify get_lyrics returns cached lines offline
+    let sample_lyrics = LyricsResult {
+        track_name: "Offline Song".into(),
+        artist_name: "Offline Artist".into(),
+        album_name: None,
+        duration_secs: Some(180.0),
+        instrumental: false,
+        plain_lyrics: Some("Hello world".into()),
+        synced_lyrics: Some("[00:02.50] Hello world".into()),
+        synced_lines: vec![LyricLine {
+            time_ms: 2500,
+            text: "Hello world".into(),
+        }],
+    };
+    save_cached_lyrics(
+        engine.database(),
+        "Offline Song",
+        Some("Offline Artist"),
+        &sample_lyrics,
+    )
+    .expect("save lyrics cache");
+
+    let offline_res = engine
+        .get_lyrics("Offline Song".into(), Some("Offline Artist".into()), None)
+        .await
+        .expect("offline cache hit");
+    assert_eq!(offline_res.synced_lines.len(), 1);
+    assert_eq!(offline_res.synced_lines[0].time_ms, 2500);
+
+    // 2. Write a dummy download file & expired metadata row, check storage summary & clean cache
+    std::fs::write(engine.data_dir().join("downloads").join("sample.mp4"), b"1234567890")
+        .expect("write dummy");
+    let expired = MetadataDetail {
+        cache_key: "movie:expired".into(),
+        provider: "tmdb".into(),
+        external_id: None,
+        clean_title: "Expired".into(),
+        overview: None,
+        poster_url: None,
+        backdrop_url: None,
+        rating: None,
+        release_year: None,
+        genres: vec![],
+        studios: vec![],
+        trailer_youtube_id: None,
+        credits: vec![],
+    };
+    save_cache_row(engine.database(), &expired, "{}", 1).expect("save expired");
+
+    let summary = engine.get_storage_summary().expect("storage summary");
+    assert_eq!(summary.downloads_bytes, 10);
+    assert_eq!(summary.downloads_count, 1);
+    assert_eq!(summary.lyrics_cache_count, 1);
+    assert_eq!(summary.metadata_cache_count, 1);
+    assert!(summary.db_bytes > 0);
+
+    let cleaned = engine.clean_expired_cache().expect("clean");
+    assert_eq!(cleaned.expired_metadata_removed, 1);
+    assert!(cleaned.vacuumed);
+    assert_eq!(
+        engine
+            .get_storage_summary()
+            .expect("after clean")
+            .metadata_cache_count,
+        0
+    );
+}
