@@ -1,0 +1,68 @@
+/* Token dua tingkat: warna mentah, lalu peran. Komponen hanya memakai peran. */
+:root {
+  --wine-950: #1b1013;
+  --wine-900: #231519;
+  --wine-850: #2c1a1f;
+  --wine-800: #38212a;
+  --wine-700: #4c2c37;
+  --wine-600: #6b4350;
+  --velvet: #4a1526;
+  --velvet-deep: #3b101e;
+  --butter: #f3d9a4;
+  --butter-bright: #fbe8c2;
+  --rose-100: #f4e9ea;
+  --rose-300: #cdb4b9;
+  --rose-400: #b4969d;
+  --sage: #a9cf9a;
+  --amber: #f0b45c;
+  --coral: #ff9d8a;
+
+  --bg: var(--wine-950);
+  --surface: var(--wine-900);
+  --surface-raised: var(--wine-850);
+  --surface-hover: var(--wine-800);
+  --line: var(--wine-700);
+  --line-strong: #8f6673;
+  --chrome: var(--velvet);
+  --chrome-deep: var(--velvet-deep);
+  --text: var(--rose-100);
+  --text-2: var(--rose-300);
+  --text-3: var(--rose-400);
+  --accent: var(--butter);
+  --accent-hover: var(--butter-bright);
+  --on-accent: #2b1118;
+  --ok: var(--sage);
+  --warn: var(--amber);
+  --error: var(--coral);
+
+  --font: 'Sofia Sans Variable', 'Segoe UI', 'Yu Gothic UI', 'Meiryo', sans-serif;
+  --display: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', 'Yu Gothic UI', sans-serif;
+
+  --t-sm: 0.875rem;
+  --t-md: 1rem;
+  --t-lg: 1.25rem;
+  --t-xl: 1.75rem;
+  --t-2xl: 2.625rem;
+  --t-3xl: clamp(3.25rem, 5.4vw, 5.25rem);
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 14px;
+
+  --sidebar: 216px;
+  --player: 84px;
+  --panel: 372px;
+  --gutter: 36px;
+
+  --shadow-pop: 0 18px 48px rgb(10 2 5 / 0.55);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
