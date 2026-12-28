@@ -2,13 +2,15 @@ use uuid::Uuid;
 
 use crate::db::{now_unix_secs, Database};
 use crate::error::CoreError;
+use crate::library::profiles::active_profile_id;
 use crate::models::{AddCollectionItemInput, CollectionItemEntry, CollectionSummary};
 
-/// Lists all collections/playlists, optionally filtered by `kind` (`mixed`|`music`|`anime`|`film`).
+/// Lists all collections/playlists for the active profile, optionally filtered by `kind`.
 pub fn list_collections(
     db: &Database,
     kind_filter: Option<&str>,
 ) -> Result<Vec<CollectionSummary>, CoreError> {
+    let pid = active_profile_id(db);
     db.with_conn(|conn| {
         let sql_all = "SELECT c.collection_id, c.name, c.description, c.kind,
                               COALESCE(c.cover_url, (
@@ -22,14 +24,14 @@ pub fn list_collections(
 
         let mut results = Vec::new();
         if let Some(kind) = kind_filter.filter(|k| !k.trim().is_empty() && !k.eq_ignore_ascii_case("all")) {
-            let mut stmt = conn.prepare(&format!("{sql_all} WHERE c.kind = ?1 ORDER BY c.updated_at DESC"))?;
-            let rows = stmt.query_map([kind], map_summary)?;
+            let mut stmt = conn.prepare(&format!("{sql_all} WHERE c.profile_id = ?1 AND c.kind = ?2 ORDER BY c.updated_at DESC"))?;
+            let rows = stmt.query_map(rusqlite::params![pid, kind], map_summary)?;
             for item in rows {
                 results.push(item?);
             }
         } else {
-            let mut stmt = conn.prepare(&format!("{sql_all} ORDER BY c.updated_at DESC"))?;
-            let rows = stmt.query_map([], map_summary)?;
+            let mut stmt = conn.prepare(&format!("{sql_all} WHERE c.profile_id = ?1 ORDER BY c.updated_at DESC"))?;
+            let rows = stmt.query_map([&pid], map_summary)?;
             for item in rows {
                 results.push(item?);
             }
@@ -70,13 +72,14 @@ pub fn create_collection(
         .filter(|k| !k.trim().is_empty())
         .unwrap_or_else(|| "mixed".to_string())
         .to_lowercase();
+    let pid = active_profile_id(db);
     let now = now_unix_secs();
 
     db.with_conn(|conn| {
         conn.execute(
-            "INSERT INTO collections (collection_id, name, description, kind, cover_url, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)",
-            rusqlite::params![collection_id, trimmed, description, kind_val, cover_url, now],
+            "INSERT INTO collections (collection_id, profile_id, name, description, kind, cover_url, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
+            rusqlite::params![collection_id, pid, trimmed, description, kind_val, cover_url, now],
         )?;
         Ok(())
     })?;

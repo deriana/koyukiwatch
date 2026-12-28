@@ -1,22 +1,25 @@
 use crate::db::{now_unix_secs, Database};
 use crate::error::CoreError;
+use crate::library::profiles::active_profile_id;
 use crate::models::{LibraryItem, UpsertLibraryItemInput};
 
-/// Lists library items with optional filters on `media_type`, `status`, and `favorite_only`.
+/// Lists library items for the active profile with optional filters.
 pub fn list_library(
     db: &Database,
     media_type_filter: Option<&str>,
     status_filter: Option<&str>,
     favorite_only: bool,
 ) -> Result<Vec<LibraryItem>, CoreError> {
+    let pid = active_profile_id(db);
     db.with_conn(|conn| {
         let mut stmt = conn.prepare(
             "SELECT media_id, media_type, source_id, title, subtitle, thumbnail_url,
                     page_url, status, is_favorite, user_rating, notes, added_at, updated_at
              FROM library_items
+             WHERE profile_id = ?1
              ORDER BY updated_at DESC",
         )?;
-        let rows = stmt.query_map([], map_library_item)?;
+        let rows = stmt.query_map([&pid], map_library_item)?;
         let mt_want = media_type_filter
             .filter(|s| !s.trim().is_empty() && !s.eq_ignore_ascii_case("all"))
             .map(|s| s.to_lowercase());
@@ -66,14 +69,15 @@ fn map_library_item(row: &rusqlite::Row<'_>) -> rusqlite::Result<LibraryItem> {
 }
 
 fn get_library_item(db: &Database, media_id: &str) -> Result<LibraryItem, CoreError> {
+    let pid = active_profile_id(db);
     db.with_conn(|conn| {
         let mut stmt = conn.prepare(
             "SELECT media_id, media_type, source_id, title, subtitle, thumbnail_url,
                     page_url, status, is_favorite, user_rating, notes, added_at, updated_at
              FROM library_items
-             WHERE media_id = ?1",
+             WHERE profile_id = ?1 AND media_id = ?2",
         )?;
-        let mut rows = stmt.query([media_id])?;
+        let mut rows = stmt.query(rusqlite::params![pid, media_id])?;
         if let Some(row) = rows.next()? {
             Ok(map_library_item(row)?)
         } else {
@@ -97,6 +101,7 @@ pub fn upsert_library_item(
         }
     }
 
+    let pid = active_profile_id(db);
     let now = now_unix_secs();
     let status = input
         .status
@@ -112,20 +117,21 @@ pub fn upsert_library_item(
     db.with_conn(|conn| {
         conn.execute(
             "INSERT INTO library_items (
-                media_id, media_type, source_id, title, subtitle, thumbnail_url,
+                profile_id, media_id, media_type, source_id, title, subtitle, thumbnail_url,
                 page_url, status, is_favorite, user_rating, notes, added_at, updated_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12)
-            ON CONFLICT(media_id) DO UPDATE SET
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13)
+            ON CONFLICT(profile_id, media_id) DO UPDATE SET
                 title = excluded.title,
                 subtitle = COALESCE(excluded.subtitle, library_items.subtitle),
                 thumbnail_url = COALESCE(excluded.thumbnail_url, library_items.thumbnail_url),
                 page_url = excluded.page_url,
                 status = excluded.status,
-                is_favorite = COALESCE(?13, library_items.is_favorite),
+                is_favorite = COALESCE(?14, library_items.is_favorite),
                 user_rating = COALESCE(excluded.user_rating, library_items.user_rating),
                 notes = COALESCE(excluded.notes, library_items.notes),
                 updated_at = excluded.updated_at",
             rusqlite::params![
+                pid,
                 input.media_id,
                 input.media_type.to_lowercase(),
                 input.source_id,
@@ -147,18 +153,19 @@ pub fn upsert_library_item(
     get_library_item(db, &input.media_id)
 }
 
-/// Toggles the favorite flag ❤️ for an existing library item.
+/// Toggles the favorite flag ❤️ for an existing library item in the active profile.
 pub fn toggle_favorite(
     db: &Database,
     media_id: &str,
     is_favorite: bool,
 ) -> Result<LibraryItem, CoreError> {
+    let pid = active_profile_id(db);
     let now = now_unix_secs();
     let fav_int: i64 = if is_favorite { 1 } else { 0 };
     db.with_conn(|conn| {
         let changed = conn.execute(
-            "UPDATE library_items SET is_favorite = ?1, updated_at = ?2 WHERE media_id = ?3",
-            rusqlite::params![fav_int, now, media_id],
+            "UPDATE library_items SET is_favorite = ?1, updated_at = ?2 WHERE profile_id = ?3 AND media_id = ?4",
+            rusqlite::params![fav_int, now, pid, media_id],
         )?;
         if changed == 0 {
             return Err(CoreError::NotFound {
@@ -170,10 +177,14 @@ pub fn toggle_favorite(
     get_library_item(db, media_id)
 }
 
-/// Removes an item from the unified library.
+/// Removes an item from the active profile's unified library.
 pub fn remove_library_item(db: &Database, media_id: &str) -> Result<(), CoreError> {
+    let pid = active_profile_id(db);
     db.with_conn(|conn| {
-        let changed = conn.execute("DELETE FROM library_items WHERE media_id = ?1", [media_id])?;
+        let changed = conn.execute(
+            "DELETE FROM library_items WHERE profile_id = ?1 AND media_id = ?2",
+            rusqlite::params![pid, media_id],
+        )?;
         if changed == 0 {
             return Err(CoreError::NotFound {
                 msg: format!("Library item '{media_id}' not found"),

@@ -1,8 +1,9 @@
 use crate::db::{now_unix_secs, Database};
 use crate::error::CoreError;
+use crate::library::profiles::active_profile_id;
 use crate::models::SearchHistoryEntry;
 
-/// Records a search query (upserts timestamp if already present for the same scope).
+/// Records a search query for the active profile.
 pub fn record_search(
     db: &Database,
     query: &str,
@@ -14,6 +15,7 @@ pub fn record_search(
             msg: "Search query cannot be empty".to_string(),
         });
     }
+    let pid = active_profile_id(db);
     let scope_val = scope
         .filter(|s| !s.trim().is_empty())
         .unwrap_or("all")
@@ -22,14 +24,14 @@ pub fn record_search(
 
     db.with_conn(|conn| {
         conn.execute(
-            "INSERT INTO search_history (query, scope, searched_at)
-             VALUES (?1, ?2, ?3)
-             ON CONFLICT(query, scope) DO UPDATE SET searched_at = excluded.searched_at",
-            rusqlite::params![trimmed, scope_val, now],
+            "INSERT INTO search_history (profile_id, query, scope, searched_at)
+             VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(profile_id, query, scope) DO UPDATE SET searched_at = excluded.searched_at",
+            rusqlite::params![pid, trimmed, scope_val, now],
         )?;
         let id: i64 = conn.query_row(
-            "SELECT id FROM search_history WHERE query = ?1 AND scope = ?2",
-            rusqlite::params![trimmed, scope_val],
+            "SELECT id FROM search_history WHERE profile_id = ?1 AND query = ?2 AND scope = ?3",
+            rusqlite::params![pid, trimmed, scope_val],
             |row| row.get(0),
         )?;
         Ok(SearchHistoryEntry {
@@ -41,12 +43,13 @@ pub fn record_search(
     })
 }
 
-/// Lists recent search queries ordered by `searched_at DESC`, optionally filtered by `scope`.
+/// Lists recent search queries for the active profile.
 pub fn list_search_history(
     db: &Database,
     scope_filter: Option<&str>,
     limit: u32,
 ) -> Result<Vec<SearchHistoryEntry>, CoreError> {
+    let pid = active_profile_id(db);
     let cap = if limit == 0 { 15 } else { limit.min(100) };
     db.with_conn(|conn| {
         let mut items = Vec::new();
@@ -56,11 +59,14 @@ pub fn list_search_history(
             let mut stmt = conn.prepare(
                 "SELECT id, query, scope, searched_at
                  FROM search_history
-                 WHERE scope = ?1
+                 WHERE profile_id = ?1 AND scope = ?2
                  ORDER BY searched_at DESC, id DESC
-                 LIMIT ?2",
+                 LIMIT ?3",
             )?;
-            let rows = stmt.query_map(rusqlite::params![sc.to_lowercase(), cap], map_entry)?;
+            let rows = stmt.query_map(
+                rusqlite::params![pid, sc.to_lowercase(), cap],
+                map_entry,
+            )?;
             for item in rows {
                 items.push(item?);
             }
@@ -68,10 +74,11 @@ pub fn list_search_history(
             let mut stmt = conn.prepare(
                 "SELECT id, query, scope, searched_at
                  FROM search_history
+                 WHERE profile_id = ?1
                  ORDER BY searched_at DESC, id DESC
-                 LIMIT ?1",
+                 LIMIT ?2",
             )?;
-            let rows = stmt.query_map([cap], map_entry)?;
+            let rows = stmt.query_map(rusqlite::params![pid, cap], map_entry)?;
             for item in rows {
                 items.push(item?);
             }
@@ -89,12 +96,13 @@ fn map_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<SearchHistoryEntry> {
     })
 }
 
-/// Deletes a specific search query or clears search history (optionally scoped).
+/// Deletes a specific search query or clears search history for the active profile.
 pub fn delete_search_history(
     db: &Database,
     query_filter: Option<&str>,
     scope_filter: Option<&str>,
 ) -> Result<(), CoreError> {
+    let pid = active_profile_id(db);
     let q = query_filter.map(str::trim).filter(|s| !s.is_empty());
     let sc = scope_filter
         .map(str::trim)
@@ -105,18 +113,24 @@ pub fn delete_search_history(
         match (q, sc) {
             (Some(qv), Some(sv)) => {
                 conn.execute(
-                    "DELETE FROM search_history WHERE query = ?1 AND scope = ?2",
-                    rusqlite::params![qv, sv],
+                    "DELETE FROM search_history WHERE profile_id = ?1 AND query = ?2 AND scope = ?3",
+                    rusqlite::params![pid, qv, sv],
                 )?;
             }
             (Some(qv), None) => {
-                conn.execute("DELETE FROM search_history WHERE query = ?1", [qv])?;
+                conn.execute(
+                    "DELETE FROM search_history WHERE profile_id = ?1 AND query = ?2",
+                    rusqlite::params![pid, qv],
+                )?;
             }
             (None, Some(sv)) => {
-                conn.execute("DELETE FROM search_history WHERE scope = ?1", [sv])?;
+                conn.execute(
+                    "DELETE FROM search_history WHERE profile_id = ?1 AND scope = ?2",
+                    rusqlite::params![pid, sv],
+                )?;
             }
             (None, None) => {
-                conn.execute("DELETE FROM search_history", [])?;
+                conn.execute("DELETE FROM search_history WHERE profile_id = ?1", [&pid])?;
             }
         }
         Ok(())

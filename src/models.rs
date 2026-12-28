@@ -505,3 +505,15 @@ pub struct BackupImportSummary {
     pub sources_imported: i64,
     pub settings_imported: i64,
 }
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct ProfileInfo {
+    pub profile_id: String,
+    pub name: String,
+    pub avatar_color: Option<String>,
+    pub has_pin: bool,
+    pub is_kids: bool,
+    pub is_active: bool,
+    pub created_at: i64,
+    pub updated_at: i64,
+}

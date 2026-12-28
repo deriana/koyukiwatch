@@ -7,6 +7,16 @@ CREATE TABLE IF NOT EXISTS settings (
     updated_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS profiles (
+    profile_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    avatar_color TEXT,
+    pin_hash TEXT,
+    is_kids INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS scraping_sources (
     source_id TEXT PRIMARY KEY,
     category TEXT NOT NULL, -- 'movie' | 'anime' | 'music'
@@ -22,7 +32,7 @@ CREATE TABLE IF NOT EXISTS scraping_sources (
 
 CREATE TABLE IF NOT EXISTS metadata_cache (
     cache_key TEXT PRIMARY KEY, -- format: "{category}:{normalized_clean_title}"
-    provider TEXT NOT NULL,     -- 'tmdb' | 'jikan' | 'anilist'
+    provider TEXT NOT NULL,     -- 'tmdb' | 'jikan' | 'anilist' | 'tvmaze' | 'imdb_public'
     external_id TEXT,           -- imdb_id / tmdb_id / mal_id
     clean_title TEXT NOT NULL,
     overview TEXT,
@@ -34,6 +44,7 @@ CREATE TABLE IF NOT EXISTS metadata_cache (
 );
 
 CREATE TABLE IF NOT EXISTS watch_history (
+    profile_id TEXT NOT NULL DEFAULT 'default',
     media_id TEXT NOT NULL,
     episode_id TEXT NOT NULL,
     last_position_ms INTEGER NOT NULL DEFAULT 0,
@@ -46,7 +57,7 @@ CREATE TABLE IF NOT EXISTS watch_history (
     page_url TEXT NOT NULL DEFAULT '',
     play_count INTEGER NOT NULL DEFAULT 1,
     is_completed INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (media_id, episode_id)
+    PRIMARY KEY (profile_id, media_id, episode_id)
 );
 
 CREATE TABLE IF NOT EXISTS downloads (
@@ -77,6 +88,7 @@ CREATE INDEX IF NOT EXISTS idx_subtitles_media_ep ON subtitles(media_id, episode
 
 CREATE TABLE IF NOT EXISTS collections (
     collection_id TEXT PRIMARY KEY,
+    profile_id TEXT NOT NULL DEFAULT 'default',
     name TEXT NOT NULL,
     description TEXT,
     kind TEXT NOT NULL DEFAULT 'mixed', -- 'mixed' | 'music' | 'anime' | 'film'
@@ -105,7 +117,8 @@ CREATE INDEX IF NOT EXISTS idx_collection_items_order
     ON collection_items(collection_id, position ASC);
 
 CREATE TABLE IF NOT EXISTS library_items (
-    media_id TEXT PRIMARY KEY,
+    profile_id TEXT NOT NULL DEFAULT 'default',
+    media_id TEXT NOT NULL,
     media_type TEXT NOT NULL, -- 'anime' | 'movie' | 'series' | 'music'
     source_id TEXT NOT NULL,
     title TEXT NOT NULL,
@@ -117,14 +130,16 @@ CREATE TABLE IF NOT EXISTS library_items (
     user_rating REAL,
     notes TEXT,
     added_at INTEGER NOT NULL,
-    updated_at INTEGER NOT NULL
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (profile_id, media_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_library_type_status
-    ON library_items(media_type, status, is_favorite);
+    ON library_items(profile_id, media_type, status, is_favorite);
 
 CREATE TABLE IF NOT EXISTS play_queue (
     queue_id TEXT PRIMARY KEY,
+    profile_id TEXT NOT NULL DEFAULT 'default',
     media_id TEXT NOT NULL,
     episode_id TEXT NOT NULL DEFAULT '',
     media_type TEXT NOT NULL,
@@ -138,17 +153,18 @@ CREATE TABLE IF NOT EXISTS play_queue (
     added_at INTEGER NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_play_queue_pos ON play_queue(position ASC);
+CREATE INDEX IF NOT EXISTS idx_play_queue_pos ON play_queue(profile_id, position ASC);
 
 CREATE TABLE IF NOT EXISTS search_history (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    profile_id TEXT NOT NULL DEFAULT 'default',
     query TEXT NOT NULL,
     scope TEXT NOT NULL DEFAULT 'all', -- 'all' | 'anime' | 'film' | 'music'
     searched_at INTEGER NOT NULL,
-    UNIQUE(query, scope)
+    UNIQUE(profile_id, query, scope)
 );
 
-CREATE INDEX IF NOT EXISTS idx_search_history_time ON search_history(searched_at DESC);
+CREATE INDEX IF NOT EXISTS idx_search_history_time ON search_history(profile_id, searched_at DESC);
 
 CREATE TABLE IF NOT EXISTS lyrics_cache (
     cache_key TEXT PRIMARY KEY,

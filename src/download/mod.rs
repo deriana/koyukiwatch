@@ -9,6 +9,7 @@ use uuid::Uuid;
 use crate::config;
 use crate::db::{now_unix_secs, Database};
 use crate::error::CoreError;
+use crate::library::profiles::active_profile_id;
 use crate::models::{DownloadJob, PlaybackTarget, SaveWatchHistoryInput, WatchHistoryItem};
 use crate::subtitle;
 
@@ -330,6 +331,7 @@ pub fn save_watch_history_rich(
     db: &Database,
     input: SaveWatchHistoryInput,
 ) -> Result<(), CoreError> {
+    let pid = active_profile_id(db);
     let now = now_unix_secs();
     let media_type = input
         .media_type
@@ -348,10 +350,10 @@ pub fn save_watch_history_rich(
     db.with_conn(|conn| {
         conn.execute(
             "INSERT INTO watch_history (
-                media_id, episode_id, last_position_ms, duration_ms, updated_at,
+                profile_id, media_id, episode_id, last_position_ms, duration_ms, updated_at,
                 media_type, source_id, title, thumbnail_url, page_url, play_count, is_completed
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1, ?11)
-            ON CONFLICT(media_id, episode_id) DO UPDATE SET
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, ?12)
+            ON CONFLICT(profile_id, media_id, episode_id) DO UPDATE SET
                 last_position_ms = excluded.last_position_ms,
                 duration_ms = excluded.duration_ms,
                 updated_at = excluded.updated_at,
@@ -363,6 +365,7 @@ pub fn save_watch_history_rich(
                 play_count = watch_history.play_count + 1,
                 is_completed = MAX(watch_history.is_completed, excluded.is_completed)",
             rusqlite::params![
+                pid,
                 input.media_id,
                 input.episode_id,
                 input.position_ms,
@@ -380,18 +383,19 @@ pub fn save_watch_history_rich(
     })
 }
 
-/// Lists recent watch history entries ordered by `updated_at DESC`.
+/// Lists recent watch history entries for the active profile ordered by `updated_at DESC`.
 pub fn list_watch_history(db: &Database, limit: u32) -> Result<Vec<WatchHistoryItem>, CoreError> {
     list_watch_history_filtered(db, None, None, limit)
 }
 
-/// Lists unified playback history with optional `media_type` filter and `sort` (`recent` | `most_played`).
+/// Lists unified playback history for the active profile with optional `media_type` filter and `sort`.
 pub fn list_watch_history_filtered(
     db: &Database,
     media_type_filter: Option<&str>,
     sort: Option<&str>,
     limit: u32,
 ) -> Result<Vec<WatchHistoryItem>, CoreError> {
+    let pid = active_profile_id(db);
     let cap = if limit == 0 { 20 } else { limit.min(200) };
     let order_by = if sort
         .map(|s| s.eq_ignore_ascii_case("most_played"))
@@ -411,12 +415,12 @@ pub fn list_watch_history_filtered(
                 "SELECT media_id, episode_id, last_position_ms, duration_ms, updated_at,
                         media_type, source_id, title, thumbnail_url, page_url, play_count, is_completed
                  FROM watch_history
-                 WHERE media_type = ?1
+                 WHERE profile_id = ?1 AND media_type = ?2
                  ORDER BY {order_by}
-                 LIMIT ?2"
+                 LIMIT ?3"
             );
             let mut stmt = conn.prepare(&sql)?;
-            let rows = stmt.query_map(rusqlite::params![mt.to_lowercase(), cap], map_history)?;
+            let rows = stmt.query_map(rusqlite::params![pid, mt.to_lowercase(), cap], map_history)?;
             for item in rows {
                 items.push(item?);
             }
@@ -425,11 +429,12 @@ pub fn list_watch_history_filtered(
                 "SELECT media_id, episode_id, last_position_ms, duration_ms, updated_at,
                         media_type, source_id, title, thumbnail_url, page_url, play_count, is_completed
                  FROM watch_history
+                 WHERE profile_id = ?1
                  ORDER BY {order_by}
-                 LIMIT ?1"
+                 LIMIT ?2"
             );
             let mut stmt = conn.prepare(&sql)?;
-            let rows = stmt.query_map([cap], map_history)?;
+            let rows = stmt.query_map(rusqlite::params![pid, cap], map_history)?;
             for item in rows {
                 items.push(item?);
             }
@@ -456,36 +461,38 @@ fn map_history(row: &rusqlite::Row<'_>) -> rusqlite::Result<WatchHistoryItem> {
     })
 }
 
-/// Removes an item from `watch_history`.
+/// Removes an item from the active profile's `watch_history`.
 pub fn delete_watch_history(
     db: &Database,
     media_id: &str,
     episode_id: &str,
 ) -> Result<(), CoreError> {
+    let pid = active_profile_id(db);
     db.with_conn(|conn| {
         conn.execute(
-            "DELETE FROM watch_history WHERE media_id = ?1 AND episode_id = ?2",
-            rusqlite::params![media_id, episode_id],
+            "DELETE FROM watch_history WHERE profile_id = ?1 AND media_id = ?2 AND episode_id = ?3",
+            rusqlite::params![pid, media_id, episode_id],
         )?;
         Ok(())
     })
 }
 
-/// Clears all playback history (or only entries matching `media_type`).
+/// Clears all playback history for the active profile (or only entries matching `media_type`).
 pub fn clear_watch_history(
     db: &Database,
     media_type_filter: Option<&str>,
 ) -> Result<(), CoreError> {
+    let pid = active_profile_id(db);
     db.with_conn(|conn| {
         if let Some(mt) = media_type_filter
             .filter(|m| !m.trim().is_empty() && !m.eq_ignore_ascii_case("all"))
         {
             conn.execute(
-                "DELETE FROM watch_history WHERE media_type = ?1",
-                [mt.to_lowercase()],
+                "DELETE FROM watch_history WHERE profile_id = ?1 AND media_type = ?2",
+                rusqlite::params![pid, mt.to_lowercase()],
             )?;
         } else {
-            conn.execute("DELETE FROM watch_history", [])?;
+            conn.execute("DELETE FROM watch_history WHERE profile_id = ?1", [&pid])?;
         }
         Ok(())
     })
@@ -498,11 +505,12 @@ pub fn resolve_playback(
     episode_id: &str,
     fallback_stream: &str,
 ) -> Result<PlaybackTarget, CoreError> {
+    let pid = active_profile_id(db);
     let resume_position_ms: i64 = db.with_conn(|conn| {
         let mut stmt = conn.prepare(
-            "SELECT last_position_ms FROM watch_history WHERE media_id = ?1 AND episode_id = ?2",
+            "SELECT last_position_ms FROM watch_history WHERE profile_id = ?1 AND media_id = ?2 AND episode_id = ?3",
         )?;
-        let mut rows = stmt.query(rusqlite::params![media_id, episode_id])?;
+        let mut rows = stmt.query(rusqlite::params![pid, media_id, episode_id])?;
         if let Some(row) = rows.next()? {
             Ok(row.get(0)?)
         } else {

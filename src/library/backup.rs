@@ -6,6 +6,7 @@ use crate::config;
 use crate::db::{now_unix_secs, Database};
 use crate::download;
 use crate::error::CoreError;
+use crate::library::profiles::active_profile_id;
 use crate::library::{collections, favorites};
 use crate::models::{
     BackupImportSummary, CollectionItemEntry, CollectionSummary, LibraryItem, ScrapingSource,
@@ -79,23 +80,27 @@ pub fn import_backup_json(
         });
     }
 
+    let pid = active_profile_id(db);
     let now = now_unix_secs();
 
     db.with_conn_mut(|conn| {
         let tx = conn.transaction()?;
 
         if !merge {
-            tx.execute("DELETE FROM collection_items", [])?;
-            tx.execute("DELETE FROM collections", [])?;
-            tx.execute("DELETE FROM library_items", [])?;
-            tx.execute("DELETE FROM watch_history", [])?;
+            tx.execute(
+                "DELETE FROM collection_items WHERE collection_id IN (SELECT collection_id FROM collections WHERE profile_id = ?1)",
+                [&pid],
+            )?;
+            tx.execute("DELETE FROM collections WHERE profile_id = ?1", [&pid])?;
+            tx.execute("DELETE FROM library_items WHERE profile_id = ?1", [&pid])?;
+            tx.execute("DELETE FROM watch_history WHERE profile_id = ?1", [&pid])?;
         }
 
         let mut collections_imported = 0i64;
         for c in &payload.collections {
             tx.execute(
-                "INSERT INTO collections (collection_id, name, description, kind, cover_url, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                "INSERT INTO collections (collection_id, profile_id, name, description, kind, cover_url, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
                  ON CONFLICT(collection_id) DO UPDATE SET
                     name = excluded.name,
                     description = excluded.description,
@@ -104,6 +109,7 @@ pub fn import_backup_json(
                     updated_at = excluded.updated_at",
                 rusqlite::params![
                     c.collection_id,
+                    pid,
                     c.name,
                     c.description,
                     c.kind,
@@ -150,16 +156,17 @@ pub fn import_backup_json(
         for l in &payload.library_items {
             tx.execute(
                 "INSERT INTO library_items (
-                    media_id, media_type, source_id, title, subtitle, thumbnail_url,
+                    profile_id, media_id, media_type, source_id, title, subtitle, thumbnail_url,
                     page_url, status, is_favorite, user_rating, notes, added_at, updated_at
-                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
-                ON CONFLICT(media_id) DO UPDATE SET
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
+                ON CONFLICT(profile_id, media_id) DO UPDATE SET
                     status = excluded.status,
                     is_favorite = excluded.is_favorite,
                     user_rating = excluded.user_rating,
                     notes = excluded.notes,
                     updated_at = excluded.updated_at",
                 rusqlite::params![
+                    pid,
                     l.media_id,
                     l.media_type,
                     l.source_id,
@@ -182,16 +189,17 @@ pub fn import_backup_json(
         for h in &payload.watch_history {
             tx.execute(
                 "INSERT INTO watch_history (
-                    media_id, episode_id, last_position_ms, duration_ms, updated_at,
+                    profile_id, media_id, episode_id, last_position_ms, duration_ms, updated_at,
                     media_type, source_id, title, thumbnail_url, page_url, play_count, is_completed
-                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
-                ON CONFLICT(media_id, episode_id) DO UPDATE SET
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+                ON CONFLICT(profile_id, media_id, episode_id) DO UPDATE SET
                     last_position_ms = excluded.last_position_ms,
                     duration_ms = excluded.duration_ms,
                     updated_at = MAX(watch_history.updated_at, excluded.updated_at),
                     play_count = MAX(watch_history.play_count, excluded.play_count),
                     is_completed = MAX(watch_history.is_completed, excluded.is_completed)",
                 rusqlite::params![
+                    pid,
                     h.media_id,
                     h.episode_id,
                     h.last_position_ms,

@@ -22,8 +22,8 @@ use models::{
     CollectionItem, CollectionItemEntry, CollectionSummary, DownloadJob, EpisodeStreamInfo,
     GenreItem, HomeCardItem, HomeFeed, LibraryItem, LocalSubtitle, LyricsResult,
     MediaDetailResponse, MediaItem, MetadataDetail, MusicHomeFeed, MusicStreamResult, MusicTrack,
-    PlaybackTarget, QueueItem, QueueItemInput, SaveWatchHistoryInput, ScheduleDay, ScrapingSource,
-    SearchHistoryEntry, SeasonItem, SourcePingResult, StorageSummary, StreamSource,
+    PlaybackTarget, ProfileInfo, QueueItem, QueueItemInput, SaveWatchHistoryInput, ScheduleDay,
+    ScrapingSource, SearchHistoryEntry, SeasonItem, SourcePingResult, StorageSummary, StreamSource,
     UpsertLibraryItemInput, WatchHistoryItem,
 };
 use scraper::generic::GenericHtmlProvider;
@@ -385,6 +385,49 @@ impl CoreEngine {
         merge: bool,
     ) -> Result<BackupImportSummary, CoreError> {
         library::backup::import_backup_json(&self.db, &backup_json, merge)
+    }
+
+    // --- Feature 8: Multi-Profile Lokal ---
+
+    pub fn list_profiles(&self) -> Result<Vec<ProfileInfo>, CoreError> {
+        library::profiles::list_profiles(&self.db)
+    }
+
+    pub fn get_active_profile(&self) -> Result<ProfileInfo, CoreError> {
+        library::profiles::get_active_profile(&self.db)
+    }
+
+    pub fn create_profile(
+        &self,
+        name: String,
+        avatar_color: Option<String>,
+        pin: Option<String>,
+        is_kids: bool,
+    ) -> Result<ProfileInfo, CoreError> {
+        library::profiles::create_profile(&self.db, &name, avatar_color, pin, is_kids)
+    }
+
+    pub fn update_profile(
+        &self,
+        profile_id: String,
+        name: Option<String>,
+        avatar_color: Option<String>,
+        pin: Option<String>,
+        is_kids: Option<bool>,
+    ) -> Result<ProfileInfo, CoreError> {
+        library::profiles::update_profile(&self.db, &profile_id, name, avatar_color, pin, is_kids)
+    }
+
+    pub fn switch_profile(
+        &self,
+        profile_id: String,
+        pin: Option<String>,
+    ) -> Result<ProfileInfo, CoreError> {
+        library::profiles::switch_profile(&self.db, &profile_id, pin.as_deref())
+    }
+
+    pub fn delete_profile(&self, profile_id: String) -> Result<(), CoreError> {
+        library::profiles::delete_profile(&self.db, &profile_id)
     }
 }
 

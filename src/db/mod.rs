@@ -21,6 +21,8 @@ impl Database {
         let conn = Connection::open(&db_path)?;
         conn.execute_batch(SCHEMA_SQL)?;
         migrate_watch_history(&conn)?;
+        migrate_profile_columns(&conn)?;
+        seed_default_profile(&conn)?;
         Ok(Self {
             conn: Arc::new(Mutex::new(conn)),
         })
@@ -84,5 +86,50 @@ fn migrate_watch_history(conn: &Connection) -> Result<(), CoreError> {
             )?;
         }
     }
+    Ok(())
+}
+
+/// Ensures legacy tables include `profile_id` column with `'default'`.
+fn migrate_profile_columns(conn: &Connection) -> Result<(), CoreError> {
+    for table in [
+        "watch_history",
+        "collections",
+        "library_items",
+        "play_queue",
+        "search_history",
+    ] {
+        let mut has_col = false;
+        let mut stmt = conn.prepare(&format!("PRAGMA table_info({table})"))?;
+        let rows = stmt.query_map([], |row| row.get::<_, String>(1))?;
+        for col in rows {
+            if col? == "profile_id" {
+                has_col = true;
+                break;
+            }
+        }
+        if !has_col {
+            conn.execute(
+                &format!(
+                    "ALTER TABLE {table} ADD COLUMN profile_id TEXT NOT NULL DEFAULT 'default'"
+                ),
+                [],
+            )?;
+        }
+    }
+    Ok(())
+}
+
+/// Ensures the default local profile and `active_profile_id` setting exist.
+fn seed_default_profile(conn: &Connection) -> Result<(), CoreError> {
+    let now = now_unix_secs();
+    conn.execute(
+        "INSERT OR IGNORE INTO profiles (profile_id, name, avatar_color, pin_hash, is_kids, created_at, updated_at)
+         VALUES ('default', 'Default', '#E50914', NULL, 0, ?1, ?1)",
+        [now],
+    )?;
+    conn.execute(
+        "INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('active_profile_id', 'default', ?1)",
+        [now],
+    )?;
     Ok(())
 }

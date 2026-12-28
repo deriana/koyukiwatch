@@ -51,6 +51,14 @@ pub fn router() -> Router<AppState> {
         // Local Backup Export / Import JSON
         .route("/backup/export", get(export_backup))
         .route("/backup/import", post(import_backup))
+        // Multi-Profile Lokal (Smart TV / Family profiles + PIN)
+        .route("/profiles", get(list_profiles).post(create_profile))
+        .route("/profiles/active", get(get_active_profile))
+        .route(
+            "/profiles/{id}",
+            patch(update_profile).delete(delete_profile),
+        )
+        .route("/profiles/{id}/switch", post(switch_profile))
         // Playback, Watch History, Downloads, Subtitles
         .route("/playback/resolve", post(resolve_playback))
         .route(
@@ -448,6 +456,90 @@ async fn import_backup(
         .engine
         .import_backup_json(body.backup_json, body.merge.unwrap_or(true))?;
     Ok(ok(summary))
+}
+
+#[derive(Deserialize)]
+struct CreateProfileBody {
+    name: String,
+    avatar_color: Option<String>,
+    pin: Option<String>,
+    is_kids: Option<bool>,
+}
+
+#[derive(Deserialize)]
+struct UpdateProfileBody {
+    name: Option<String>,
+    avatar_color: Option<String>,
+    pin: Option<String>,
+    is_kids: Option<bool>,
+}
+
+#[derive(Deserialize)]
+struct SwitchProfileBody {
+    pin: Option<String>,
+}
+
+async fn list_profiles(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
+    let profiles = state.engine.list_profiles()?;
+    let count = profiles.len();
+    Ok(ok_meta(
+        profiles,
+        ApiMeta {
+            page: None,
+            source_id: None,
+            count: Some(count),
+        },
+    ))
+}
+
+async fn get_active_profile(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
+    Ok(ok(state.engine.get_active_profile()?))
+}
+
+async fn create_profile(
+    State(state): State<AppState>,
+    Json(body): Json<CreateProfileBody>,
+) -> Result<impl IntoResponse, ApiError> {
+    let created = state.engine.create_profile(
+        body.name,
+        body.avatar_color,
+        body.pin,
+        body.is_kids.unwrap_or(false),
+    )?;
+    Ok(ok(created))
+}
+
+async fn update_profile(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<UpdateProfileBody>,
+) -> Result<impl IntoResponse, ApiError> {
+    let updated = state.engine.update_profile(
+        id,
+        body.name,
+        body.avatar_color,
+        body.pin,
+        body.is_kids,
+    )?;
+    Ok(ok(updated))
+}
+
+async fn switch_profile(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    body: Option<Json<SwitchProfileBody>>,
+) -> Result<impl IntoResponse, ApiError> {
+    let pin = body.and_then(|Json(b)| b.pin);
+    let active = state.engine.switch_profile(id, pin)?;
+    Ok(ok(active))
+}
+
+async fn delete_profile(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    state.engine.delete_profile(id)?;
+    Ok(ok(serde_json::json!({ "deleted": true })))
 }
 
 async fn resolve_playback(

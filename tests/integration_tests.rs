@@ -1300,3 +1300,78 @@ fn feature7_backup_export_excludes_secrets_and_roundtrips_to_new_device() {
     assert_eq!(tv.list_library(None, None, true).expect("tv favs").len(), 1);
     assert_eq!(tv.list_watch_history(10).expect("tv hist").len(), 1);
 }
+
+#[test]
+fn feature8_multi_profile_isolation_and_pin_verification() {
+    use core_rust::models::UpsertLibraryItemInput;
+
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init");
+
+    // Default profile exists and is active
+    let active = engine.get_active_profile().expect("active");
+    assert_eq!(active.profile_id, "default");
+    assert!(active.is_active);
+    assert!(engine.delete_profile("default".into()).is_err());
+
+    // Add item in default profile
+    engine
+        .upsert_library_item(UpsertLibraryItemInput {
+            media_id: "shared_id".into(),
+            media_type: "anime".into(),
+            source_id: "src_anime_01".into(),
+            title: "Default's Anime".into(),
+            subtitle: None,
+            thumbnail_url: None,
+            page_url: "https://otaku.test/1".into(),
+            status: Some("active".into()),
+            is_favorite: Some(true),
+            user_rating: None,
+            notes: None,
+        })
+        .expect("default lib");
+
+    // Create PIN-protected profile ("TV Keluarga")
+    let tv_prof = engine
+        .create_profile(
+            "TV Keluarga".into(),
+            Some("#00AAFF".into()),
+            Some("1234".into()),
+            true,
+        )
+        .expect("create profile");
+    assert!(tv_prof.has_pin);
+    assert!(tv_prof.is_kids);
+
+    // Switching without PIN or wrong PIN must fail
+    assert!(engine
+        .switch_profile(tv_prof.profile_id.clone(), None)
+        .is_err());
+    assert!(engine
+        .switch_profile(tv_prof.profile_id.clone(), Some("9999".into()))
+        .is_err());
+
+    // Switching with right PIN succeeds & isolates library cleanly!
+    let switched = engine
+        .switch_profile(tv_prof.profile_id.clone(), Some("1234".into()))
+        .expect("switch ok");
+    assert!(switched.is_active);
+    assert!(engine.list_library(None, None, false).expect("isolated").is_empty());
+
+    // Add item in TV Keluarga profile
+    engine
+        .create_collection("Kids Cartoons".into(), None, Some("anime".into()), None)
+        .expect("kids col");
+    assert_eq!(engine.list_collections(None).expect("kids cols").len(), 1);
+
+    // Deleting active profile cascades its data and switches back to default
+    engine
+        .delete_profile(tv_prof.profile_id.clone())
+        .expect("delete tv profile");
+    assert_eq!(
+        engine.get_active_profile().expect("back to default").profile_id,
+        "default"
+    );
+    assert_eq!(engine.list_library(None, None, false).expect("default intact").len(), 1);
+    assert!(engine.list_collections(None).expect("default has 0 cols").is_empty());
+}
