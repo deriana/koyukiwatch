@@ -63,13 +63,24 @@ pub fn default_sources() -> Vec<ScrapingSource> {
         ScrapingSource {
             source_id: "src_music_01".to_string(),
             category: "music".to_string(),
-            base_url: String::new(),
-            search_path_template: "/api/search?q={query}".to_string(),
+            base_url: "https://music.youtube.com".to_string(),
+            search_path_template: "/search?q={query}".to_string(),
             item_selector: None,
             title_selector: None,
             link_selector: None,
             poster_selector: None,
-            is_enabled: false,
+            is_enabled: true,
+        },
+        ScrapingSource {
+            source_id: "src_music_02".to_string(),
+            category: "music".to_string(),
+            base_url: "https://soundcloud.com".to_string(),
+            search_path_template: "/search/sounds?q={query}".to_string(),
+            item_selector: None,
+            title_selector: None,
+            link_selector: None,
+            poster_selector: None,
+            is_enabled: true,
         },
     ]
 }

@@ -702,3 +702,97 @@ async fn stage3_ping_source_and_edit_source_updates_url_and_enabled() {
         .expect("disable");
     assert!(!disabled.is_enabled);
 }
+
+#[tokio::test]
+async fn stage4_free_movie_metadata_and_music_lyrics_artist_mocks() {
+    use core_rust::metadata::free_movie::{fetch_imdb_suggestion, fetch_tvmaze};
+    use core_rust::music::artist::get_artist_info_with_bases;
+    use core_rust::music::lyrics::get_lyrics_with_urls;
+
+    let client = core_rust::build_http_client().expect("client");
+
+    // 1. Free TVMaze mock (series + cast with actor photo)
+    let tvmaze_srv = spawn_mock_http_server(
+        "HTTP/1.1 200 OK",
+        "application/json",
+        r#"{"id":169,"name":"Breaking Bad","summary":"<p>Chemistry teacher.</p>","genres":["Drama"],"premiered":"2008-01-20","rating":{"average":9.3},"image":{"original":"https://img.test/bb.jpg"},"network":{"name":"AMC"},"_embedded":{"cast":[{"person":{"name":"Bryan Cranston","image":{"medium":"https://img.test/bc.jpg"}},"character":{"name":"Walter White"}}]}}"#,
+    )
+    .await;
+    let (tv_meta, _) = fetch_tvmaze(&client, &tvmaze_srv, "Breaking Bad", "series:breaking bad")
+        .await
+        .expect("tvmaze");
+    assert_eq!(tv_meta.provider, "tvmaze");
+    assert_eq!(tv_meta.overview.as_deref(), Some("Chemistry teacher."));
+    assert_eq!(tv_meta.credits.len(), 1);
+    assert_eq!(tv_meta.credits[0].name, "Bryan Cranston");
+
+    // 2. Free IMDb suggestion CDN mock
+    let imdb_srv = spawn_mock_http_server(
+        "HTTP/1.1 200 OK",
+        "application/json",
+        r#"{"d":[{"id":"tt1375666","l":"Inception","y":2010,"s":"Leonardo DiCaprio, Tom Hardy","i":{"imageUrl":"https://m.media-amazon.com/inc.jpg"}}]}"#,
+    )
+    .await;
+    let (mv_meta, _) = fetch_imdb_suggestion(&client, &imdb_srv, "Inception", "movie:inception")
+        .await
+        .expect("imdb");
+    assert_eq!(mv_meta.provider, "imdb_public");
+    assert_eq!(mv_meta.external_id.as_deref(), Some("tt1375666"));
+    assert_eq!(mv_meta.credits.len(), 2);
+
+    // 3. LRCLIB synced lyrics mock
+    let lrc_srv = spawn_mock_http_server(
+        "HTTP/1.1 200 OK",
+        "application/json",
+        r#"{"trackName":"Idol","artistName":"YOASOBI","albumName":"The Book 3","duration":213.0,"instrumental":false,"plainLyrics":"Muteki no egao","syncedLyrics":"[00:01.00] Muteki no egao"}"#,
+    )
+    .await;
+    let lyr = get_lyrics_with_urls(&client, &lrc_srv, &lrc_srv, "Idol", Some("YOASOBI"))
+        .await
+        .expect("lyrics");
+    assert_eq!(lyr.track_name, "Idol");
+    assert!(lyr.synced_lyrics.is_some());
+
+    // 4. Deezer artist + Wikipedia bio mock
+    let dz_listener = TcpListener::bind("127.0.0.1:0").await.expect("bind dz");
+    let dz_addr = dz_listener.local_addr().expect("addr");
+    let dz_base = format!("http://{dz_addr}");
+    tokio::spawn(async move {
+        for _ in 0..3 {
+            if let Ok((mut stream, _)) = dz_listener.accept().await {
+                let mut buf = [0u8; 2048];
+                let n = stream.read(&mut buf).await.unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let body = if req.contains("/search/artist") {
+                    r#"{"data":[{"id":108,"name":"YOASOBI","picture_xl":"https://dz.test/y.jpg","nb_fan":130000,"nb_album":67}]}"#
+                } else if req.contains("/top") {
+                    r#"{"data":[{"id":1,"title":"Idol","duration":213,"preview":"https://dz.test/p.mp3","album":{"title":"The Book 3","cover_big":"https://dz.test/c.jpg"}}]}"#
+                } else {
+                    r#"{"data":[{"id":9,"title":"The Book 3","cover_big":"https://dz.test/c.jpg","release_date":"2023-10-04","record_type":"album"}]}"#
+                };
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(resp.as_bytes()).await;
+                let _ = stream.shutdown().await;
+            }
+        }
+    });
+    let wiki_srv = spawn_mock_http_server(
+        "HTTP/1.1 200 OK",
+        "application/json",
+        r#"{"extract":"Yoasobi is a Japanese music duo."}"#,
+    )
+    .await;
+    let artist = get_artist_info_with_bases(&client, &dz_base, &wiki_srv, "YOASOBI")
+        .await
+        .expect("artist");
+    assert_eq!(artist.name, "YOASOBI");
+    assert_eq!(artist.top_tracks.len(), 1);
+    assert_eq!(artist.albums.len(), 1);
+    assert_eq!(
+        artist.bio.as_deref(),
+        Some("Yoasobi is a Japanese music duo.")
+    );
+}

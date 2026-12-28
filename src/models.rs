@@ -252,3 +252,86 @@ pub struct MediaDetailResponse {
     pub episodes: Vec<EpisodeEntry>,
     pub batch_packages: Vec<BatchPackage>,
 }
+
+// --- Music Models ---
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct MusicTrack {
+    pub track_id: String,
+    /// "ytmusic" | "soundcloud"
+    pub source: String,
+    pub title: String,
+    pub artist: String,
+    pub album: Option<String>,
+    pub duration_ms: i64,
+    pub thumbnail_url: Option<String>,
+    pub page_url: String,
+    /// SoundCloud transcoding URL or YouTube Music videoId used by `get_music_stream`.
+    pub stream_hint: Option<String>,
+    pub play_count: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct MusicStreamResult {
+    pub track_id: String,
+    pub source: String,
+    pub stream_url: Option<String>,
+    pub is_hls: bool,
+    pub embed_url: Option<String>,
+    pub headers: HashMap<String, String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct LyricsResult {
+    pub track_name: String,
+    pub artist_name: String,
+    pub album_name: Option<String>,
+    pub duration_secs: Option<f64>,
+    pub instrumental: bool,
+    pub plain_lyrics: Option<String>,
+    pub synced_lyrics: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct ArtistAlbum {
+    pub album_id: String,
+    pub title: String,
+    pub cover_url: Option<String>,
+    pub release_date: Option<String>,
+    pub record_type: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct ArtistTopTrack {
+    pub track_id: String,
+    pub title: String,
+    pub duration_secs: i64,
+    pub preview_url: Option<String>,
+    pub album_title: Option<String>,
+    pub cover_url: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct ArtistDetail {
+    pub artist_id: String,
+    pub name: String,
+    pub picture_url: Option<String>,
+    pub bio: Option<String>,
+    pub fans_count: i64,
+    pub albums_count: i64,
+    pub top_tracks: Vec<ArtistTopTrack>,
+    pub albums: Vec<ArtistAlbum>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct MusicHomeShelf {
+    pub shelf_id: String,
+    pub title: String,
+    pub source: String,
+    pub items: Vec<MusicTrack>,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct MusicHomeFeed {
+    pub shelves: Vec<MusicHomeShelf>,
+}

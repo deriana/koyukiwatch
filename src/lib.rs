@@ -5,6 +5,7 @@ pub mod error;
 pub mod home;
 pub mod metadata;
 pub mod models;
+pub mod music;
 pub mod scraper;
 pub mod subtitle;
 
@@ -16,9 +17,10 @@ use std::time::Duration;
 use db::Database;
 use error::CoreError;
 use models::{
-    BatchPackage, CollectionItem, DownloadJob, EpisodeStreamInfo, GenreItem, HomeCardItem,
-    HomeFeed, LocalSubtitle, MediaDetailResponse, MediaItem, MetadataDetail, PlaybackTarget,
-    ScheduleDay, ScrapingSource, SeasonItem, SourcePingResult, StreamSource, WatchHistoryItem,
+    ArtistDetail, BatchPackage, CollectionItem, DownloadJob, EpisodeStreamInfo, GenreItem,
+    HomeCardItem, HomeFeed, LocalSubtitle, LyricsResult, MediaDetailResponse, MediaItem,
+    MetadataDetail, MusicHomeFeed, MusicStreamResult, MusicTrack, PlaybackTarget, ScheduleDay,
+    ScrapingSource, SeasonItem, SourcePingResult, StreamSource, WatchHistoryItem,
 };
 use scraper::generic::GenericHtmlProvider;
 use scraper::MediaProvider;
@@ -400,6 +402,51 @@ impl CoreEngine {
             DEFAULT_USER_AGENT,
         )
         .await
+    }
+
+    pub async fn get_music_home(&self) -> Result<MusicHomeFeed, CoreError> {
+        music::get_music_home(&self.db, &self.http_client).await
+    }
+
+    pub async fn search_music(
+        &self,
+        query: String,
+        source: Option<String>,
+        limit: u32,
+    ) -> Result<Vec<MusicTrack>, CoreError> {
+        music::search_music(&self.db, &self.http_client, &query, source.as_deref(), limit).await
+    }
+
+    pub async fn get_music_stream(
+        &self,
+        source: String,
+        track_id: String,
+        stream_hint: Option<String>,
+        title: Option<String>,
+        artist: Option<String>,
+    ) -> Result<MusicStreamResult, CoreError> {
+        music::get_music_stream(
+            &self.db,
+            &self.http_client,
+            &source,
+            &track_id,
+            stream_hint.as_deref(),
+            title.as_deref(),
+            artist.as_deref(),
+        )
+        .await
+    }
+
+    pub async fn get_lyrics(
+        &self,
+        track_name: String,
+        artist_name: Option<String>,
+    ) -> Result<LyricsResult, CoreError> {
+        music::get_lyrics(&self.http_client, &track_name, artist_name.as_deref()).await
+    }
+
+    pub async fn get_artist_info(&self, artist_name: String) -> Result<ArtistDetail, CoreError> {
+        music::get_artist_info(&self.http_client, &artist_name).await
     }
 }
 
