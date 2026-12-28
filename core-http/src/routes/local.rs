@@ -48,6 +48,9 @@ pub fn router() -> Router<AppState> {
         // Offline Storage & Cache Cleaner
         .route("/storage", get(storage_summary))
         .route("/storage/clean-cache", post(clean_cache))
+        // Local Backup Export / Import JSON
+        .route("/backup/export", get(export_backup))
+        .route("/backup/import", post(import_backup))
         // Playback, Watch History, Downloads, Subtitles
         .route("/playback/resolve", post(resolve_playback))
         .route(
@@ -423,6 +426,28 @@ async fn storage_summary(State(state): State<AppState>) -> Result<impl IntoRespo
 
 async fn clean_cache(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
     Ok(ok(state.engine.clean_expired_cache()?))
+}
+
+#[derive(Deserialize)]
+struct ImportBackupBody {
+    backup_json: String,
+    merge: Option<bool>,
+}
+
+async fn export_backup(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
+    let raw = state.engine.export_backup_json()?;
+    let val: serde_json::Value = serde_json::from_str(&raw).map_err(core_rust::error::CoreError::from)?;
+    Ok(ok(val))
+}
+
+async fn import_backup(
+    State(state): State<AppState>,
+    Json(body): Json<ImportBackupBody>,
+) -> Result<impl IntoResponse, ApiError> {
+    let summary = state
+        .engine
+        .import_backup_json(body.backup_json, body.merge.unwrap_or(true))?;
+    Ok(ok(summary))
 }
 
 async fn resolve_playback(

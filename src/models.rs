@@ -495,3 +495,13 @@ pub struct CacheCleanResult {
     pub expired_metadata_removed: i64,
     pub vacuumed: bool,
 }
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct BackupImportSummary {
+    pub collections_imported: i64,
+    pub collection_items_imported: i64,
+    pub library_imported: i64,
+    pub history_imported: i64,
+    pub sources_imported: i64,
+    pub settings_imported: i64,
+}

@@ -234,3 +234,106 @@ async fn feature1_rest_collections_crud_and_reorder() {
     assert_eq!(json["data"][0]["media_id"], "a1");
     assert_eq!(json["data"][1]["media_id"], "m1");
 }
+
+#[tokio::test]
+async fn features2_to_7_rest_library_queue_search_storage_and_backup() {
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init engine");
+    let app = core_http::build_router(engine);
+
+    // Library upsert + favorite
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri("/api/v1/local/library")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"media_id":"m9","media_type":"movie","source_id":"src_film_02","title":"Inception","page_url":"https://lk21.test/inc","status":"planned","is_favorite":true,"user_rating":9.0}"#,
+                ))
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    assert_eq!(resp.status(), StatusCode::OK);
+
+    // Queue enqueue
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/local/queue")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"mode":"append","items":[{"media_id":"m9","media_type":"movie","source_id":"src_film_02","title":"Inception","page_url":"https://lk21.test/inc"}]}"#,
+                ))
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    let (status, json) = read_json(resp).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(json["data"].as_array().expect("arr").len(), 1);
+
+    // Search history record
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/local/search-history")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"query":"Frieren","scope":"anime"}"#))
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    assert_eq!(resp.status(), StatusCode::OK);
+
+    // Storage summary & clean cache
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/local/storage")
+                .body(Body::empty())
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    assert_eq!(resp.status(), StatusCode::OK);
+
+    // Backup export + import
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/local/backup/export")
+                .body(Body::empty())
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    let (status, exported) = read_json(resp).await;
+    assert_eq!(status, StatusCode::OK);
+    let backup_str = serde_json::to_string(&exported["data"]).expect("str");
+
+    let resp = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/local/backup/import")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({ "backup_json": backup_str, "merge": true }).to_string(),
+                ))
+                .expect("req"),
+        )
+        .await
+        .expect("resp");
+    let (status, imported) = read_json(resp).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(imported["data"]["library_imported"], 1);
+}

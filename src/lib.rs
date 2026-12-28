@@ -18,11 +18,11 @@ use std::time::Duration;
 use db::Database;
 use error::CoreError;
 use models::{
-    AddCollectionItemInput, ArtistDetail, BatchPackage, CacheCleanResult, CollectionItem,
-    CollectionItemEntry, CollectionSummary, DownloadJob, EpisodeStreamInfo, GenreItem,
-    HomeCardItem, HomeFeed, LibraryItem, LocalSubtitle, LyricsResult, MediaDetailResponse,
-    MediaItem, MetadataDetail, MusicHomeFeed, MusicStreamResult, MusicTrack, PlaybackTarget,
-    QueueItem, QueueItemInput, SaveWatchHistoryInput, ScheduleDay, ScrapingSource,
+    AddCollectionItemInput, ArtistDetail, BackupImportSummary, BatchPackage, CacheCleanResult,
+    CollectionItem, CollectionItemEntry, CollectionSummary, DownloadJob, EpisodeStreamInfo,
+    GenreItem, HomeCardItem, HomeFeed, LibraryItem, LocalSubtitle, LyricsResult,
+    MediaDetailResponse, MediaItem, MetadataDetail, MusicHomeFeed, MusicStreamResult, MusicTrack,
+    PlaybackTarget, QueueItem, QueueItemInput, SaveWatchHistoryInput, ScheduleDay, ScrapingSource,
     SearchHistoryEntry, SeasonItem, SourcePingResult, StorageSummary, StreamSource,
     UpsertLibraryItemInput, WatchHistoryItem,
 };
@@ -371,6 +371,20 @@ impl CoreEngine {
 
     pub fn clean_expired_cache(&self) -> Result<CacheCleanResult, CoreError> {
         library::storage::clean_expired_cache(&self.db)
+    }
+
+    // --- Feature 7: Local Backup Export / Import JSON ---
+
+    pub fn export_backup_json(&self) -> Result<String, CoreError> {
+        library::backup::export_backup_json(&self.db)
+    }
+
+    pub fn import_backup_json(
+        &self,
+        backup_json: String,
+        merge: bool,
+    ) -> Result<BackupImportSummary, CoreError> {
+        library::backup::import_backup_json(&self.db, &backup_json, merge)
     }
 }
 

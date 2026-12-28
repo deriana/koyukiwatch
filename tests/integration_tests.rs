@@ -1224,3 +1224,79 @@ async fn feature6_offline_lyrics_cache_storage_summary_and_cleaner() {
         0
     );
 }
+
+#[test]
+fn feature7_backup_export_excludes_secrets_and_roundtrips_to_new_device() {
+    use core_rust::models::{
+        AddCollectionItemInput, SaveWatchHistoryInput, UpsertLibraryItemInput,
+    };
+
+    let dir_pc = tempdir().expect("pc tempdir");
+    let pc = CoreEngine::new(dir_pc.path().to_string_lossy().to_string()).expect("init pc");
+
+    // Seed data on Device 1 (PC)
+    pc.set_setting("tmdb_api_key".into(), Some("SUPER_SECRET_KEY".into()))
+        .expect("secret");
+    let col = pc
+        .create_collection("Sync Playlist".into(), None, Some("music".into()), None)
+        .expect("col");
+    pc.add_collection_item(
+        col.collection_id.clone(),
+        AddCollectionItemInput {
+            media_id: "song_sync".into(),
+            media_type: "music".into(),
+            source_id: "soundcloud".into(),
+            title: "Idol".into(),
+            subtitle: Some("YOASOBI".into()),
+            thumbnail_url: None,
+            page_url: "https://sc.test/idol".into(),
+            stream_hint: None,
+        },
+    )
+    .expect("add item");
+    pc.upsert_library_item(UpsertLibraryItemInput {
+        media_id: "anime_sync".into(),
+        media_type: "anime".into(),
+        source_id: "src_anime_01".into(),
+        title: "Frieren".into(),
+        subtitle: None,
+        thumbnail_url: None,
+        page_url: "https://otaku.test/fr".into(),
+        status: Some("active".into()),
+        is_favorite: Some(true),
+        user_rating: Some(9.0),
+        notes: None,
+    })
+    .expect("lib");
+    pc.save_watch_history(SaveWatchHistoryInput {
+        media_id: "anime_sync".into(),
+        episode_id: "ep1".into(),
+        position_ms: 40_000,
+        duration_ms: 100_000,
+        media_type: Some("anime".into()),
+        source_id: Some("src_anime_01".into()),
+        title: Some("Frieren".into()),
+        thumbnail_url: None,
+        page_url: Some("https://otaku.test/fr".into()),
+    })
+    .expect("hist");
+
+    let exported = pc.export_backup_json().expect("export");
+    assert!(
+        !exported.contains("SUPER_SECRET_KEY"),
+        "tmdb_api_key must be excluded from backup export"
+    );
+
+    // Import into Device 2 (Android Smart TV)
+    let dir_tv = tempdir().expect("tv tempdir");
+    let tv = CoreEngine::new(dir_tv.path().to_string_lossy().to_string()).expect("init tv");
+    let summary = tv.import_backup_json(exported, false).expect("import");
+    assert_eq!(summary.collections_imported, 1);
+    assert_eq!(summary.collection_items_imported, 1);
+    assert_eq!(summary.library_imported, 1);
+    assert_eq!(summary.history_imported, 1);
+
+    assert_eq!(tv.list_collections(None).expect("tv cols").len(), 1);
+    assert_eq!(tv.list_library(None, None, true).expect("tv favs").len(), 1);
+    assert_eq!(tv.list_watch_history(10).expect("tv hist").len(), 1);
+}

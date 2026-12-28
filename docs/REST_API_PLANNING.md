@@ -74,18 +74,30 @@
 
 ---
 
-## 6. Modul `/api/v1/local` (Playback, Watch History, Download Manager, Subtitles)
+## 6. Modul `/api/v1/local` (Unified Cross-Module: Collections, Library, History, Queue, Search History, Storage, Backup, Downloads, Subtitles)
 
 | Method | Endpoint | Body / Query | Fungsi |
 | :--- | :--- | :--- | :--- |
+| `GET` / `POST` | `/api/v1/local/collections` | `kind?` / `{ name, description?, kind?, cover_url? }` | List & buat unified playlist/collection (Music, Film, Anime, Mixed) |
+| `PATCH` / `DELETE` | `/api/v1/local/collections/{id}` | `{ name?, description?, cover_url? }` | Edit / hapus collection (cascade items) |
+| `GET` / `POST` | `/api/v1/local/collections/{id}/items` | `media_type?` / `AddCollectionItemInput` | List & tambah item ke collection |
+| `DELETE` | `/api/v1/local/collections/{id}/items/{media_id}` | — | Hapus item dari collection |
+| `PUT` | `/api/v1/local/collections/{id}/reorder` | `{ media_ids: [...] }` | Atur ulang urutan item |
+| `GET` / `PUT` | `/api/v1/local/library` | `media_type?`, `status?`, `favorite_only?` | List & upsert unified library (status, ❤️, rating 1–10, notes) |
+| `POST` | `/api/v1/local/library/{media_id}/favorite` | `{ is_favorite }` | Toggle favorit ❤️ |
+| `DELETE` | `/api/v1/local/library/{media_id}` | — | Hapus item dari library |
+| `GET` / `PUT` / `DELETE` | `/api/v1/local/watch-history` | `media_type?`, `sort=recent\|most_played`, `limit=20` | Continue Watching / Recently Played / Most Played / Clear History |
+| `DELETE` | `/api/v1/local/watch-history/{media_id}/{episode_id}` | — | Hapus 1 entri history |
+| `GET` / `POST` / `DELETE` | `/api/v1/local/queue` | `{ items, mode: "append"\|"play_next"\|"replace" }` | Unified Playback Queue (`Up Next`) |
+| `DELETE` | `/api/v1/local/queue/{queue_id}` | — | Hapus 1 item dari queue |
+| `GET` / `POST` / `DELETE` | `/api/v1/local/search-history` | `scope?`, `limit=15`, `query?` | Unified Search History lintas modul |
+| `GET` | `/api/v1/local/storage` | — | Ringkasan pemakaian disk + jumlah cache metadata & lirik offline |
+| `POST` | `/api/v1/local/storage/clean-cache` | — | Hapus metadata cache kedaluwarsa + SQLite `VACUUM` |
+| `GET` | `/api/v1/local/backup/export` | — | Export seluruh data user (non-secret) ke 1 JSON |
+| `POST` | `/api/v1/local/backup/import` | `{ backup_json, merge? }` | Import/restore backup JSON antar perangkat secara atomik |
 | `POST` | `/api/v1/local/playback/resolve` | `{ media_id, episode_id, fallback_stream }` | Local-first playback resolver (`is_local: true` jika ada file offline) |
-| `GET` | `/api/v1/local/watch-history` | `limit=20` | Daftar "Lanjutkan Menonton" |
-| `PUT` | `/api/v1/local/watch-history` | `{ media_id, episode_id, position_ms, duration_ms }` | Simpan progress tontonan |
-| `DELETE` | `/api/v1/local/watch-history/{media_id}/{episode_id}` | — | Hapus item history |
-| `GET` | `/api/v1/local/downloads` | `status?` | Daftar job download |
-| `POST` | `/api/v1/local/downloads` | `{ media_id, episode_id, stream_url, headers? }` | Mulai chunked download `.part` → rename |
-| `GET` | `/api/v1/local/downloads/{download_id}` | — | Status & progress byte download |
-| `DELETE` | `/api/v1/local/downloads/{download_id}` | — | Clean delete video + managed subtitle + DB |
+| `GET` / `POST` | `/api/v1/local/downloads` | `status?` / `{ media_id, episode_id, stream_url, headers? }` | Daftar & mulai chunked download `.part` → rename |
+| `GET` / `DELETE` | `/api/v1/local/downloads/{download_id}` | — | Status progress & clean delete video + managed subtitle + DB |
 | `GET` | `/api/v1/local/subtitles` | `media_id`, `episode_id` | Daftar subtitle terdaftar |
 | `POST` | `/api/v1/local/subtitles/local` | `{ media_id, episode_id, language, file_path }` | Pasang `.srt`/`.vtt` lokal |
 | `POST` | `/api/v1/local/subtitles/download` | `{ media_id, episode_id, language, sub_url }` | Unduh `.srt`/`.vtt` eksternal |
