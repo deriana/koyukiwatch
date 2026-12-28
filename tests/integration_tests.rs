@@ -919,3 +919,80 @@ fn feature1_unified_collections_across_music_film_and_anime() {
         .expect("delete");
     assert!(engine.list_collections(None).expect("empty").is_empty());
 }
+
+#[test]
+fn feature2_unified_library_and_favorites() {
+    use core_rust::models::UpsertLibraryItemInput;
+
+    let dir = tempdir().expect("tempdir");
+    let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init");
+
+    // Rating validation (out of 1..=10 rejected)
+    assert!(engine
+        .upsert_library_item(UpsertLibraryItemInput {
+            media_id: "bad".into(),
+            media_type: "movie".into(),
+            source_id: "src_film_02".into(),
+            title: "Bad Rating".into(),
+            subtitle: None,
+            thumbnail_url: None,
+            page_url: "https://lk21.test/bad".into(),
+            status: Some("completed".into()),
+            is_favorite: None,
+            user_rating: Some(11.0),
+            notes: None,
+        })
+        .is_err());
+
+    // Save anime (active, fav) and music (completed, non-fav)
+    engine
+        .upsert_library_item(UpsertLibraryItemInput {
+            media_id: "a1".into(),
+            media_type: "anime".into(),
+            source_id: "src_anime_01".into(),
+            title: "Frieren".into(),
+            subtitle: Some("Season 2".into()),
+            thumbnail_url: None,
+            page_url: "https://otaku.test/frieren".into(),
+            status: Some("active".into()),
+            is_favorite: Some(true),
+            user_rating: Some(9.5),
+            notes: Some("Masterpiece".into()),
+        })
+        .expect("upsert anime");
+
+    engine
+        .upsert_library_item(UpsertLibraryItemInput {
+            media_id: "s1".into(),
+            media_type: "music".into(),
+            source_id: "soundcloud".into(),
+            title: "Idol".into(),
+            subtitle: Some("YOASOBI".into()),
+            thumbnail_url: None,
+            page_url: "https://sc.test/idol".into(),
+            status: Some("completed".into()),
+            is_favorite: Some(false),
+            user_rating: None,
+            notes: None,
+        })
+        .expect("upsert music");
+
+    assert_eq!(engine.list_library(None, None, false).expect("all").len(), 2);
+    assert_eq!(engine.list_library(None, None, true).expect("favs").len(), 1);
+    assert_eq!(
+        engine
+            .list_library(Some("music".into()), None, false)
+            .expect("music")
+            .len(),
+        1
+    );
+
+    // Toggle favorite on music track
+    let fav_music = engine.toggle_favorite("s1".into(), true).expect("toggle");
+    assert!(fav_music.is_favorite);
+    assert_eq!(engine.list_library(None, None, true).expect("2 favs").len(), 2);
+
+    // Remove item
+    engine.remove_library_item("a1".into()).expect("remove");
+    assert_eq!(engine.list_library(None, None, false).expect("1 left").len(), 1);
+}

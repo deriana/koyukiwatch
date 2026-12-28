@@ -96,3 +96,22 @@ CREATE TABLE IF NOT EXISTS collection_items (
 
 CREATE INDEX IF NOT EXISTS idx_collection_items_order
     ON collection_items(collection_id, position ASC);
+
+CREATE TABLE IF NOT EXISTS library_items (
+    media_id TEXT PRIMARY KEY,
+    media_type TEXT NOT NULL, -- 'anime' | 'movie' | 'series' | 'music'
+    source_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    subtitle TEXT,
+    thumbnail_url TEXT,
+    page_url TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'planned', -- 'none' | 'planned' | 'active' | 'completed' | 'on_hold' | 'dropped'
+    is_favorite INTEGER NOT NULL DEFAULT 0,
+    user_rating REAL,
+    notes TEXT,
+    added_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_library_type_status
+    ON library_items(media_type, status, is_favorite);

@@ -385,3 +385,37 @@ pub struct AddCollectionItemInput {
     pub page_url: String,
     pub stream_hint: Option<String>,
 }
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct LibraryItem {
+    pub media_id: String,
+    /// "anime" | "movie" | "series" | "music"
+    pub media_type: String,
+    pub source_id: String,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub thumbnail_url: Option<String>,
+    pub page_url: String,
+    /// "none" | "planned" | "active" | "completed" | "on_hold" | "dropped"
+    pub status: String,
+    pub is_favorite: bool,
+    pub user_rating: Option<f64>,
+    pub notes: Option<String>,
+    pub added_at: i64,
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, uniffi::Record)]
+pub struct UpsertLibraryItemInput {
+    pub media_id: String,
+    pub media_type: String,
+    pub source_id: String,
+    pub title: String,
+    pub subtitle: Option<String>,
+    pub thumbnail_url: Option<String>,
+    pub page_url: String,
+    pub status: Option<String>,
+    pub is_favorite: Option<bool>,
+    pub user_rating: Option<f64>,
+    pub notes: Option<String>,
+}

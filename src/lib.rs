@@ -20,9 +20,9 @@ use error::CoreError;
 use models::{
     AddCollectionItemInput, ArtistDetail, BatchPackage, CollectionItem, CollectionItemEntry,
     CollectionSummary, DownloadJob, EpisodeStreamInfo, GenreItem, HomeCardItem, HomeFeed,
-    LocalSubtitle, LyricsResult, MediaDetailResponse, MediaItem, MetadataDetail, MusicHomeFeed,
-    MusicStreamResult, MusicTrack, PlaybackTarget, ScheduleDay, ScrapingSource, SeasonItem,
-    SourcePingResult, StreamSource, WatchHistoryItem,
+    LibraryItem, LocalSubtitle, LyricsResult, MediaDetailResponse, MediaItem, MetadataDetail,
+    MusicHomeFeed, MusicStreamResult, MusicTrack, PlaybackTarget, ScheduleDay, ScrapingSource,
+    SeasonItem, SourcePingResult, StreamSource, UpsertLibraryItemInput, WatchHistoryItem,
 };
 use scraper::generic::GenericHtmlProvider;
 use scraper::MediaProvider;
@@ -250,6 +250,41 @@ impl CoreEngine {
         media_ids: Vec<String>,
     ) -> Result<(), CoreError> {
         library::collections::reorder_collection_items(&self.db, &collection_id, &media_ids)
+    }
+
+    // --- Feature 2: Unified Library & Favorites ---
+
+    pub fn list_library(
+        &self,
+        media_type: Option<String>,
+        status: Option<String>,
+        favorite_only: bool,
+    ) -> Result<Vec<LibraryItem>, CoreError> {
+        library::favorites::list_library(
+            &self.db,
+            media_type.as_deref(),
+            status.as_deref(),
+            favorite_only,
+        )
+    }
+
+    pub fn upsert_library_item(
+        &self,
+        item: UpsertLibraryItemInput,
+    ) -> Result<LibraryItem, CoreError> {
+        library::favorites::upsert_library_item(&self.db, item)
+    }
+
+    pub fn toggle_favorite(
+        &self,
+        media_id: String,
+        is_favorite: bool,
+    ) -> Result<LibraryItem, CoreError> {
+        library::favorites::toggle_favorite(&self.db, &media_id, is_favorite)
+    }
+
+    pub fn remove_library_item(&self, media_id: String) -> Result<(), CoreError> {
+        library::favorites::remove_library_item(&self.db, &media_id)
     }
 }
 

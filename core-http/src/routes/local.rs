@@ -4,7 +4,7 @@ use axum::extract::{Path, Query, State};
 use axum::response::IntoResponse;
 use axum::routing::{delete, get, patch, post, put};
 use axum::{Json, Router};
-use core_rust::models::AddCollectionItemInput;
+use core_rust::models::{AddCollectionItemInput, UpsertLibraryItemInput};
 use serde::Deserialize;
 
 use crate::response::{ok, ok_meta, ApiError, ApiMeta, AppState};
@@ -26,6 +26,10 @@ pub fn router() -> Router<AppState> {
             delete(remove_collection_item),
         )
         .route("/collections/{id}/reorder", put(reorder_collection_items))
+        // Library & Favorites (Unified across Music, Film, Anime)
+        .route("/library", get(list_library).put(upsert_library_item))
+        .route("/library/{media_id}", delete(remove_library_item))
+        .route("/library/{media_id}/favorite", post(toggle_favorite))
         // Playback, Watch History, Downloads, Subtitles
         .route("/playback/resolve", post(resolve_playback))
         .route("/watch-history", get(list_watch_history).put(save_watch_history))
@@ -218,6 +222,63 @@ async fn reorder_collection_items(
 ) -> Result<impl IntoResponse, ApiError> {
     state.engine.reorder_collection_items(id, body.media_ids)?;
     Ok(ok(serde_json::json!({ "reordered": true })))
+}
+
+#[derive(Deserialize)]
+struct LibraryQuery {
+    media_type: Option<String>,
+    status: Option<String>,
+    favorite_only: Option<bool>,
+}
+
+#[derive(Deserialize)]
+struct ToggleFavoriteBody {
+    is_favorite: bool,
+}
+
+async fn list_library(
+    State(state): State<AppState>,
+    Query(q): Query<LibraryQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    let items = state.engine.list_library(
+        q.media_type,
+        q.status,
+        q.favorite_only.unwrap_or(false),
+    )?;
+    let count = items.len();
+    Ok(ok_meta(
+        items,
+        ApiMeta {
+            page: None,
+            source_id: None,
+            count: Some(count),
+        },
+    ))
+}
+
+async fn upsert_library_item(
+    State(state): State<AppState>,
+    Json(body): Json<UpsertLibraryItemInput>,
+) -> Result<impl IntoResponse, ApiError> {
+    let saved = state.engine.upsert_library_item(body)?;
+    Ok(ok(saved))
+}
+
+async fn toggle_favorite(
+    State(state): State<AppState>,
+    Path(media_id): Path<String>,
+    Json(body): Json<ToggleFavoriteBody>,
+) -> Result<impl IntoResponse, ApiError> {
+    let updated = state.engine.toggle_favorite(media_id, body.is_favorite)?;
+    Ok(ok(updated))
+}
+
+async fn remove_library_item(
+    State(state): State<AppState>,
+    Path(media_id): Path<String>,
+) -> Result<impl IntoResponse, ApiError> {
+    state.engine.remove_library_item(media_id)?;
+    Ok(ok(serde_json::json!({ "deleted": true })))
 }
 
 async fn resolve_playback(
