@@ -17,6 +17,11 @@ pub fn router() -> Router<AppState> {
 }
 
 #[derive(Deserialize)]
+struct MusicHomeQuery {
+    source: Option<String>,
+}
+
+#[derive(Deserialize)]
 struct MusicSearchQuery {
     q: String,
     source: Option<String>,
@@ -44,8 +49,11 @@ struct ArtistQuery {
     name: String,
 }
 
-async fn home_music(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
-    Ok(ok(state.engine.get_music_home().await?))
+async fn home_music(
+    State(state): State<AppState>,
+    Query(q): Query<MusicHomeQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    Ok(ok(state.engine.get_music_home_filtered(q.source).await?))
 }
 
 async fn search(

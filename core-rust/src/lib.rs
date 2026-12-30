@@ -501,6 +501,17 @@ impl CoreEngine {
         page: u32,
     ) -> Result<Vec<MediaItem>, CoreError> {
         let source = config::get_source(&self.db, &source_id)?;
+        if source.source_id == "src_film_01" {
+            return scraper::idlix::search_items(
+                &self.db,
+                &self.http_client,
+                &source,
+                &query,
+                page,
+                DEFAULT_USER_AGENT,
+            )
+            .await;
+        }
         let provider = GenericHtmlProvider::new(DEFAULT_USER_AGENT);
         provider
             .search(&self.db, &self.http_client, &source, &query, page)
@@ -577,8 +588,22 @@ impl CoreEngine {
         home::get_anime_home(&self.db, &self.http_client).await
     }
 
+    pub async fn get_anime_home_filtered(
+        &self,
+        source_id: Option<String>,
+    ) -> Result<HomeFeed, CoreError> {
+        home::get_anime_home_filtered(&self.db, &self.http_client, source_id.as_deref()).await
+    }
+
     pub async fn get_movies_home(&self) -> Result<HomeFeed, CoreError> {
         home::get_movies_home(&self.db, &self.http_client).await
+    }
+
+    pub async fn get_movies_home_filtered(
+        &self,
+        source_id: Option<String>,
+    ) -> Result<HomeFeed, CoreError> {
+        home::get_movies_home_filtered(&self.db, &self.http_client, source_id.as_deref()).await
     }
 
     pub async fn get_anime_schedule(
@@ -643,6 +668,22 @@ impl CoreEngine {
         media_type: Option<String>,
     ) -> Result<Vec<HomeCardItem>, CoreError> {
         home::list_movie_catalog(&self.db, &self.http_client, media_type.as_deref()).await
+    }
+
+    pub async fn list_movie_catalog_filtered(
+        &self,
+        media_type: Option<String>,
+        source_id: Option<String>,
+        page: u32,
+    ) -> Result<Vec<HomeCardItem>, CoreError> {
+        home::list_movie_catalog_filtered(
+            &self.db,
+            &self.http_client,
+            media_type.as_deref(),
+            source_id.as_deref(),
+            page,
+        )
+        .await
     }
 
     pub async fn list_movie_collections(&self) -> Result<Vec<CollectionItem>, CoreError> {
@@ -716,6 +757,13 @@ impl CoreEngine {
 
     pub async fn get_music_home(&self) -> Result<MusicHomeFeed, CoreError> {
         music::get_music_home(&self.db, &self.http_client).await
+    }
+
+    pub async fn get_music_home_filtered(
+        &self,
+        source: Option<String>,
+    ) -> Result<MusicHomeFeed, CoreError> {
+        music::get_music_home_filtered(&self.db, &self.http_client, source.as_deref()).await
     }
 
     pub async fn search_music(

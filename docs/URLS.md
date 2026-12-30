@@ -14,8 +14,8 @@ Nilai bawaan ada di `core-rust/src/config/defaults.rs`.
 | --- | --- | --- | --- |
 | `src_anime_01` | `https://otakudesu.host` | Anime per episode | Ya |
 | `src_anime_02` | `https://kusonime.com` | Anime batch dan BD | Ya |
-| `src_film_01` | `https://z4.idlixku.com` | Film dan series | Tidak |
-| `src_film_02` | `https://tv2.layarkaca21.dad` | Film dan series | Ya |
+| `src_film_01` | `https://z4.idlixku.com` | Film dan series (IDLIX JSON API + fallback SSR) | Ya |
+| `src_film_02` | `https://tv2.layarkaca21.dad` | Film dan series (Layarkaca21) | Ya |
 | `src_music_01` | `https://music.youtube.com` | Musik | Ya |
 | `src_music_02` | `https://soundcloud.com` | Musik | Ya |
 
@@ -44,18 +44,21 @@ Domain bisa diganti dari Pengaturan, bagian Sumber. Engine juga mendeteksi penga
 | Satu musim | `/anime/seasons/{slug}` | `https://kusonime.com/seasons/{slug}/` |
 | Daftar genre anime | `/anime/genres` | `https://otakudesu.host/genre-list/`, `https://kusonime.com/genres/` |
 | Satu genre anime | `/anime/genre/{slug}` | `https://otakudesu.host/genres/{slug}/` atau `https://kusonime.com/genres/{slug}/` |
-| Film | `/film/home`, `/film/movies`, `/film/genres` | `https://tv2.layarkaca21.dad/` |
-| Series | `/film/series` | `https://tv2.layarkaca21.dad/?s=&post_type=tv` |
-| Satu genre film | `/film/genre/{slug}` | `https://tv2.layarkaca21.dad/genre/{slug}/` |
+| Film (terbaru) | `/film/home?source_id={id}` | `https://z4.idlixku.com/api/homepage`, `https://tv2.layarkaca21.dad/` |
+| Film (katalog) | `/film/movies?source_id={id}&page={n}` | `https://z4.idlixku.com/api/movies?page={n}`, `https://tv2.layarkaca21.dad/page/{n}/` |
+| Series (katalog) | `/film/series?source_id={id}&page={n}` | `https://z4.idlixku.com/api/series?page={n}`, `https://tv2.layarkaca21.dad/page/{n}/?s=&post_type=tv` |
+| Daftar genre film | `/film/genres` | `https://z4.idlixku.com/api/genres`, `https://tv2.layarkaca21.dad/` |
+| Satu genre film | `/film/genre/{slug}?source_id={id}&page={n}` | `https://z4.idlixku.com/api/{movies\|series}?genre={slug}&page={n}`, `https://tv2.layarkaca21.dad/genre/{slug}/` |
 
 Halaman kedua dan seterusnya umumnya memakai akhiran `/page/{n}/`.
 
 ## 3. Pencarian
 
-Endpoint: `/search`
+Endpoint: `/search?q={kata}&category={kat}&source_id={id}`
 
 - `https://otakudesu.host/?s={kata}&post_type=anime`
 - `https://kusonime.com/?s={kata}&post_type=post`
+- `https://z4.idlixku.com/api/search?q={kata}`
 - `https://tv2.layarkaca21.dad/?s={kata}`
 
 Pencarian musik memakai `/music/search`, lihat bagian 6.

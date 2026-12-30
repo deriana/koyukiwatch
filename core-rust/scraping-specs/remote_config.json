@@ -1,7 +1,7 @@
 {
-  "config_version": 3,
-  "updated_at": "2026-12-28T00:00:00Z",
-  "notes": "Activated verified SSR movie/series source src_film_02 (tv2.layarkaca21.dad) alongside src_anime_01 (otakudesu.host) and src_anime_02 (kusonime.com).",
+  "config_version": 4,
+  "updated_at": "2026-12-29T00:00:00Z",
+  "notes": "Activated IDLIX (src_film_01 -> https://z4.idlixku.com) alongside Layarkaca21 (src_film_02), Otakudesu (src_anime_01), and Kusonime (src_anime_02).",
   "sources": {
     "src_anime_01": {
       "category": "anime",
@@ -41,7 +41,7 @@
       "title_selector": "a",
       "link_selector": "a",
       "poster_selector": null,
-      "is_enabled": false
+      "is_enabled": true
     }
   }
 }

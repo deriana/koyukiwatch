@@ -26,6 +26,11 @@ pub fn router() -> Router<AppState> {
 }
 
 #[derive(Deserialize)]
+struct SourceFilterQuery {
+    source_id: Option<String>,
+}
+
+#[derive(Deserialize)]
 struct PageQuery {
     page: Option<u32>,
 }
@@ -74,8 +79,11 @@ struct ResolveMirrorQuery {
     data_content: String,
 }
 
-async fn home_anime(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
-    Ok(ok(state.engine.get_anime_home().await?))
+async fn home_anime(
+    State(state): State<AppState>,
+    Query(q): Query<SourceFilterQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    Ok(ok(state.engine.get_anime_home_filtered(q.source_id).await?))
 }
 
 async fn schedule(

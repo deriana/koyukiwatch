@@ -16,25 +16,82 @@ pub async fn get_music_home(
     db: &Database,
     client: &reqwest::Client,
 ) -> Result<MusicHomeFeed, CoreError> {
-    let (ytm_res, sc_res) = futures_util::future::join(
-        ytmusic::get_home_shelves(client),
-        soundcloud::search_tracks(db, client, "top hits 2026", 12),
-    )
-    .await;
+    get_music_home_filtered(db, client, None).await
+}
+
+/// Builds the Music Home feed optionally filtered by `source` (`ytmusic` | `soundcloud` | `all`),
+/// respecting `is_enabled` flags on `src_music_01` and `src_music_02`.
+pub async fn get_music_home_filtered(
+    db: &Database,
+    client: &reqwest::Client,
+    source: Option<&str>,
+) -> Result<MusicHomeFeed, CoreError> {
+    let mode = source.unwrap_or("all").trim().to_lowercase();
+    let ytm_enabled = crate::config::get_source(db, "src_music_01")
+        .map(|s| s.is_enabled)
+        .unwrap_or(true);
+    let sc_enabled = crate::config::get_source(db, "src_music_02")
+        .map(|s| s.is_enabled)
+        .unwrap_or(true);
+
+    let want_ytm = match mode.as_str() {
+        "ytmusic" | "youtube" | "src_music_01" => true,
+        "soundcloud" | "src_music_02" => false,
+        _ => ytm_enabled,
+    };
+    let want_sc = match mode.as_str() {
+        "soundcloud" | "src_music_02" => true,
+        "ytmusic" | "youtube" | "src_music_01" => false,
+        _ => sc_enabled,
+    };
+
+    let ytm_fut = async {
+        if want_ytm {
+            ytmusic::get_home_shelves(client).await.unwrap_or_default()
+        } else {
+            Vec::new()
+        }
+    };
+    let sc_top_fut = async {
+        if want_sc {
+            soundcloud::search_tracks(db, client, "top hits 2026", 12)
+                .await
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        }
+    };
+    let sc_indo_fut = async {
+        if want_sc {
+            soundcloud::search_tracks(db, client, "lagu indonesia populer", 12)
+                .await
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        }
+    };
+
+    let (ytm_shelves, sc_tracks, sc_indo_tracks) =
+        futures_util::future::join3(ytm_fut, sc_top_fut, sc_indo_fut).await;
 
     let mut shelves = Vec::new();
-    if let Ok(ytm_shelves) = ytm_res {
-        shelves.extend(ytm_shelves);
+    shelves.extend(ytm_shelves);
+
+    if !sc_tracks.is_empty() {
+        shelves.push(MusicHomeShelf {
+            shelf_id: "sc_trending_tracks".to_string(),
+            title: "SoundCloud Picks (Direct Audio)".to_string(),
+            source: "soundcloud".to_string(),
+            items: sc_tracks,
+        });
     }
-    if let Ok(sc_tracks) = sc_res {
-        if !sc_tracks.is_empty() {
-            shelves.push(MusicHomeShelf {
-                shelf_id: "sc_trending_tracks".to_string(),
-                title: "SoundCloud Picks (Direct Audio)".to_string(),
-                source: "soundcloud".to_string(),
-                items: sc_tracks,
-            });
-        }
+    if !sc_indo_tracks.is_empty() {
+        shelves.push(MusicHomeShelf {
+            shelf_id: "sc_indo_tracks".to_string(),
+            title: "Populer Indonesia (SoundCloud)".to_string(),
+            source: "soundcloud".to_string(),
+            items: sc_indo_tracks,
+        });
     }
 
     Ok(MusicHomeFeed { shelves })

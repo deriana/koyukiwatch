@@ -446,10 +446,47 @@ fn clean_text(el: scraper::ElementRef<'_>) -> String {
 }
 
 fn resolve_url(base: &str, relative: &str) -> String {
-    if let Ok(b) = Url::parse(base) {
+    let resolved = if let Ok(b) = Url::parse(base) {
         if let Ok(j) = b.join(relative.trim()) {
-            return j.to_string();
+            j.to_string()
+        } else {
+            relative.trim().to_string()
         }
+    } else {
+        relative.trim().to_string()
+    };
+    strip_wp_thumb_suffix(&resolved)
+}
+
+/// Strips WordPress resized thumbnail suffixes (e.g. `-152x228.jpg`, `-60x90.jpg`) so posters load in full resolution.
+fn strip_wp_thumb_suffix(url: &str) -> String {
+    if !url.contains("/wp-content/uploads/") {
+        return url.to_string();
     }
-    relative.trim().to_string()
+    let Some(dot_idx) = url.rfind('.') else {
+        return url.to_string();
+    };
+    let ext = &url[dot_idx..];
+    let lower_ext = ext.to_ascii_lowercase();
+    if !matches!(lower_ext.as_str(), ".jpg" | ".jpeg" | ".png" | ".webp") {
+        return url.to_string();
+    }
+    let stem = &url[..dot_idx];
+    let Some(dash_idx) = stem.rfind('-') else {
+        return url.to_string();
+    };
+    let dim = &stem[dash_idx + 1..];
+    let Some((w, h)) = dim.split_once('x') else {
+        return url.to_string();
+    };
+    if !w.is_empty()
+        && !h.is_empty()
+        && w.len() <= 4
+        && h.len() <= 4
+        && w.bytes().all(|b| b.is_ascii_digit())
+        && h.bytes().all(|b| b.is_ascii_digit())
+    {
+        return format!("{}{}", &stem[..dash_idx], ext);
+    }
+    url.to_string()
 }

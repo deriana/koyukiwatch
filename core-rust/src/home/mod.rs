@@ -98,11 +98,11 @@ pub async fn get_home_feed(db: &Database, client: &reqwest::Client) -> Result<Ho
 
     if let Ok(anime_feed) = anime_res {
         hero.extend(anime_feed.hero.into_iter().take(2));
-        rows.extend(anime_feed.rows.into_iter().take(2));
+        rows.extend(anime_feed.rows.into_iter().take(3));
     }
     if let Ok(movie_feed) = movie_res {
-        hero.extend(movie_feed.hero.into_iter().take(3));
-        rows.extend(movie_feed.rows.into_iter().take(3));
+        hero.extend(movie_feed.hero.into_iter().take(4));
+        rows.extend(movie_feed.rows.into_iter().take(4));
     }
 
     Ok(HomeFeed { hero, rows })
@@ -113,58 +113,77 @@ pub async fn get_anime_home(
     db: &Database,
     client: &reqwest::Client,
 ) -> Result<HomeFeed, CoreError> {
+    get_anime_home_filtered(db, client, None).await
+}
+
+/// Anime-specific home feed optionally filtered by `source_id` (`src_anime_01` | `src_anime_02` | `all`).
+pub async fn get_anime_home_filtered(
+    db: &Database,
+    client: &reqwest::Client,
+    source_id: Option<&str>,
+) -> Result<HomeFeed, CoreError> {
+    let want = normalize_source_filter(source_id);
     let mut rows = Vec::new();
     let mut hero = Vec::new();
 
-    if let Ok(otaku) = config::get_source(db, "src_anime_01") {
-        if otaku.is_enabled && !otaku.base_url.trim().is_empty() {
-            if let Ok((html, final_url)) =
-                fetch_html_with_redirect_check(db, client, &otaku, &otaku.base_url).await
-            {
-                let (ongoing, complete) =
-                    otakudesu::parse_home_sections(&html, &final_url, &otaku.source_id);
-                for card in ongoing.iter().take(3) {
-                    hero.push(card_to_hero(card));
-                }
-                if !ongoing.is_empty() {
-                    rows.push(HomeRow {
-                        row_id: "anime_ongoing".to_string(),
-                        title: "Anime On-Going Terbaru".to_string(),
-                        kind: "remote_carousel".to_string(),
-                        source_id: Some(otaku.source_id.clone()),
-                        more_endpoint: Some("/api/v1/anime/ongoing?page=1".to_string()),
-                        items: ongoing,
-                    });
-                }
-                if !complete.is_empty() {
-                    rows.push(HomeRow {
-                        row_id: "anime_complete".to_string(),
-                        title: "Anime Complete (Otakudesu)".to_string(),
-                        kind: "remote_carousel".to_string(),
-                        source_id: Some(otaku.source_id),
-                        more_endpoint: Some("/api/v1/anime/complete?page=1".to_string()),
-                        items: complete,
-                    });
+    if want.is_none() || want == Some("src_anime_01") {
+        if let Ok(otaku) = config::get_source(db, "src_anime_01") {
+            if otaku.is_enabled && !otaku.base_url.trim().is_empty() {
+                if let Ok((html, final_url)) =
+                    fetch_html_with_redirect_check(db, client, &otaku, &otaku.base_url).await
+                {
+                    let (ongoing, complete) =
+                        otakudesu::parse_home_sections(&html, &final_url, &otaku.source_id);
+                    for card in ongoing.iter().take(3) {
+                        hero.push(card_to_hero(card));
+                    }
+                    if !ongoing.is_empty() {
+                        rows.push(HomeRow {
+                            row_id: "anime_ongoing".to_string(),
+                            title: "Anime On-Going Terbaru (Otakudesu)".to_string(),
+                            kind: "remote_carousel".to_string(),
+                            source_id: Some(otaku.source_id.clone()),
+                            more_endpoint: Some("/api/v1/anime/ongoing?page=1".to_string()),
+                            items: ongoing,
+                        });
+                    }
+                    if !complete.is_empty() {
+                        rows.push(HomeRow {
+                            row_id: "anime_complete".to_string(),
+                            title: "Anime Complete (Otakudesu)".to_string(),
+                            kind: "remote_carousel".to_string(),
+                            source_id: Some(otaku.source_id),
+                            more_endpoint: Some("/api/v1/anime/complete?page=1".to_string()),
+                            items: complete,
+                        });
+                    }
                 }
             }
         }
     }
 
-    if let Ok(kuso) = config::get_source(db, "src_anime_02") {
-        if kuso.is_enabled && !kuso.base_url.trim().is_empty() {
-            if let Ok((html, final_url)) =
-                fetch_html_with_redirect_check(db, client, &kuso, &kuso.base_url).await
-            {
-                let batch_cards = kusonime::parse_card_list(&html, &final_url, &kuso.source_id);
-                if !batch_cards.is_empty() {
-                    rows.push(HomeRow {
-                        row_id: "anime_batch_latest".to_string(),
-                        title: "Anime Batch & BD Terbaru (Kusonime)".to_string(),
-                        kind: "remote_carousel".to_string(),
-                        source_id: Some(kuso.source_id),
-                        more_endpoint: Some("/api/v1/anime/batch?page=1".to_string()),
-                        items: batch_cards,
-                    });
+    if want.is_none() || want == Some("src_anime_02") {
+        if let Ok(kuso) = config::get_source(db, "src_anime_02") {
+            if kuso.is_enabled && !kuso.base_url.trim().is_empty() {
+                if let Ok((html, final_url)) =
+                    fetch_html_with_redirect_check(db, client, &kuso, &kuso.base_url).await
+                {
+                    let batch_cards = kusonime::parse_card_list(&html, &final_url, &kuso.source_id);
+                    if hero.is_empty() {
+                        for card in batch_cards.iter().take(3) {
+                            hero.push(card_to_hero(card));
+                        }
+                    }
+                    if !batch_cards.is_empty() {
+                        rows.push(HomeRow {
+                            row_id: "anime_batch_latest".to_string(),
+                            title: "Anime Batch & BD Terbaru (Kusonime)".to_string(),
+                            kind: "remote_carousel".to_string(),
+                            source_id: Some(kuso.source_id),
+                            more_endpoint: Some("/api/v1/anime/batch?page=1".to_string()),
+                            items: batch_cards,
+                        });
+                    }
                 }
             }
         }
@@ -173,45 +192,95 @@ pub async fn get_anime_home(
     Ok(HomeFeed { hero, rows })
 }
 
-/// Movies & Series home feed prioritizing active SSR source (`src_film_02` LK21) with IDLIX fallback.
+/// Movies & Series home feed combining active movie sources (`src_film_01` IDLIX and `src_film_02` Layarkaca21).
 pub async fn get_movies_home(
     db: &Database,
     client: &reqwest::Client,
 ) -> Result<HomeFeed, CoreError> {
-    let mut rows = Vec::new();
-    let mut hero = Vec::new();
+    get_movies_home_filtered(db, client, None).await
+}
 
-    if let Ok(lk) = config::get_source(db, "src_film_02") {
-        if lk.is_enabled && !lk.base_url.trim().is_empty() {
-            if let Ok((html, final_url)) =
-                fetch_html_with_redirect_check(db, client, &lk, &lk.base_url).await
-            {
-                let lk_rows = lk21::parse_home_rows(&html, &final_url, &lk.source_id);
-                if let Some(first_row) = lk_rows.first() {
-                    for card in first_row.items.iter().take(3) {
-                        hero.push(card_to_hero(card));
-                    }
+/// Movies & Series home feed optionally filtered by `source_id` (`src_film_01` | `src_film_02` | `all`).
+pub async fn get_movies_home_filtered(
+    db: &Database,
+    client: &reqwest::Client,
+    source_id: Option<&str>,
+) -> Result<HomeFeed, CoreError> {
+    let want = normalize_source_filter(source_id);
+    let want_idlix = want.is_none() || want == Some("src_film_01");
+    let want_lk21 = want.is_none() || want == Some("src_film_02");
+
+    let idlix_fut = async {
+        if !want_idlix {
+            return Vec::new();
+        }
+        let Ok(src) = config::get_source(db, "src_film_01") else {
+            return Vec::new();
+        };
+        if !src.is_enabled || src.base_url.trim().is_empty() {
+            return Vec::new();
+        }
+        idlix::fetch_home_rows(db, client, &src)
+            .await
+            .unwrap_or_default()
+    };
+
+    let lk_fut = async {
+        if !want_lk21 {
+            return Vec::new();
+        }
+        let Ok(lk) = config::get_source(db, "src_film_02") else {
+            return Vec::new();
+        };
+        if !lk.is_enabled || lk.base_url.trim().is_empty() {
+            return Vec::new();
+        }
+        let Ok((html, final_url)) =
+            fetch_html_with_redirect_check(db, client, &lk, &lk.base_url).await
+        else {
+            return Vec::new();
+        };
+        lk21::parse_home_rows(&html, &final_url, &lk.source_id)
+            .into_iter()
+            .map(|mut r| {
+                if !r.title.contains("Layarkaca21") && !r.title.contains("LK21") {
+                    r.title = format!("{} (Layarkaca21)", r.title);
                 }
-                rows.extend(lk_rows);
-            }
+                r
+            })
+            .collect::<Vec<_>>()
+    };
+
+    let (idlix_rows, lk_rows) = futures_util::future::join(idlix_fut, lk_fut).await;
+
+    let mut hero = Vec::new();
+    if let Some(first) = idlix_rows.first() {
+        for c in first.items.iter().take(2) {
+            hero.push(card_to_hero(c));
+        }
+    }
+    if let Some(first) = lk_rows.first() {
+        for c in first.items.iter().take(2) {
+            hero.push(card_to_hero(c));
         }
     }
 
-    if rows.is_empty() {
-        if let Ok(film) = config::get_source(db, "src_film_01") {
-            if film.is_enabled && !film.base_url.trim().is_empty() {
-                if let Ok((html, final_url)) =
-                    fetch_html_with_redirect_check(db, client, &film, &film.base_url).await
-                {
-                    let idlix_rows = idlix::parse_home_rows(&html, &final_url, &film.source_id);
-                    if let Some(first_row) = idlix_rows.first() {
-                        for card in first_row.items.iter().take(3) {
-                            hero.push(card_to_hero(card));
-                        }
-                    }
-                    rows.extend(idlix_rows);
-                }
-            }
+    // Interleave rows from active sources so both IDLIX and Layarkaca21 appear near the top
+    let mut rows = Vec::with_capacity(idlix_rows.len() + lk_rows.len());
+    let mut it_a = idlix_rows.into_iter();
+    let mut it_b = lk_rows.into_iter();
+    loop {
+        let mut any = false;
+        if let Some(r) = it_a.next() {
+            rows.push(r);
+            any = true;
+        }
+        if let Some(r) = it_b.next() {
+            rows.push(r);
+            any = true;
+        }
+        if !any {
+            break;
         }
     }
 
@@ -335,11 +404,8 @@ pub async fn list_genres(
         }
         if let Ok(film) = config::get_source(db, "src_film_01") {
             if film.is_enabled && !film.base_url.is_empty() {
-                let url = format!("{}/genre", film.base_url.trim_end_matches('/'));
-                if let Ok((html, final_url)) =
-                    fetch_html_with_redirect_check(db, client, &film, &url).await
-                {
-                    genres.extend(idlix::parse_genre_list(&html, &final_url, &film.source_id));
+                if let Ok(idlix_genres) = idlix::fetch_genres(db, client, &film).await {
+                    genres.extend(idlix_genres);
                 }
             }
         }
@@ -348,7 +414,7 @@ pub async fn list_genres(
     Ok(genres)
 }
 
-/// Browses items for a specific genre slug on a source or category.
+/// Browses items for a specific genre slug on a source or across all enabled sources in a category.
 pub async fn browse_by_genre(
     db: &Database,
     client: &reqwest::Client,
@@ -357,13 +423,58 @@ pub async fn browse_by_genre(
     category: Option<&str>,
     page: u32,
 ) -> Result<Vec<HomeCardItem>, CoreError> {
-    let resolved_source_id = match source_id {
-        Some(id) if !id.is_empty() => id,
-        _ => match category.unwrap_or("anime").to_lowercase().as_str() {
-            "movie" | "series" => "src_film_02",
-            _ => "src_anime_01",
-        },
+    let cat = category.unwrap_or("anime").to_lowercase();
+    if let Some(sid) = normalize_source_filter(source_id) {
+        return browse_single_source_genre(db, client, slug, sid, page).await;
+    }
+
+    let candidate_ids: &[&str] = match cat.as_str() {
+        "movie" | "series" | "film" => &["src_film_01", "src_film_02"],
+        _ => &["src_anime_01", "src_anime_02"],
     };
+    let active_ids: Vec<&str> = candidate_ids
+        .iter()
+        .copied()
+        .filter(|id| {
+            config::get_source(db, id)
+                .map(|s| s.is_enabled && !s.base_url.trim().is_empty())
+                .unwrap_or(false)
+        })
+        .collect();
+
+    let futs = active_ids
+        .iter()
+        .map(|id| browse_single_source_genre(db, client, slug, id, page));
+    let results = futures_util::future::join_all(futs).await;
+
+    let mut iters: Vec<std::vec::IntoIter<HomeCardItem>> = results
+        .into_iter()
+        .flatten()
+        .map(Vec::into_iter)
+        .collect();
+    let mut merged = Vec::new();
+    loop {
+        let mut any = false;
+        for it in &mut iters {
+            if let Some(card) = it.next() {
+                merged.push(card);
+                any = true;
+            }
+        }
+        if !any {
+            break;
+        }
+    }
+    Ok(merged)
+}
+
+async fn browse_single_source_genre(
+    db: &Database,
+    client: &reqwest::Client,
+    slug: &str,
+    resolved_source_id: &str,
+    page: u32,
+) -> Result<Vec<HomeCardItem>, CoreError> {
     let source = config::get_source(db, resolved_source_id)?;
     let base = source.base_url.trim_end_matches('/');
 
@@ -398,12 +509,7 @@ pub async fn browse_by_genre(
                 fetch_html_with_redirect_check(db, client, &source, &target).await?;
             Ok(lk21::parse_article_cards(&html, &final_url, &source.source_id))
         }
-        _ => {
-            let target = format!("{base}/genre/{slug}");
-            let (html, final_url) =
-                fetch_html_with_redirect_check(db, client, &source, &target).await?;
-            Ok(idlix::parse_sr_only_list(&html, &final_url, &source.source_id))
-        }
+        _ => idlix::fetch_by_genre(db, client, &source, slug, page).await,
     }
 }
 
@@ -436,52 +542,101 @@ pub async fn browse_anime_season(
     Ok(kusonime::parse_card_list(&html, &final_url, &source.source_id))
 }
 
-/// Lists movie or series catalog from active movie source (`src_film_02` LK21, with `src_film_01` fallback).
+/// Lists movie or series catalog from active movie sources (`src_film_01` IDLIX and `src_film_02` LK21).
 pub async fn list_movie_catalog(
     db: &Database,
     client: &reqwest::Client,
     media_type: Option<&str>,
 ) -> Result<Vec<HomeCardItem>, CoreError> {
-    if let Ok(lk) = config::get_source(db, "src_film_02") {
-        if lk.is_enabled && !lk.base_url.trim().is_empty() {
-            let base = lk.base_url.trim_end_matches('/');
-            let is_series = media_type
-                .map(|t| t.eq_ignore_ascii_case("series") || t.eq_ignore_ascii_case("tv"))
-                .unwrap_or(false);
-            let target = if is_series {
-                format!("{base}/?s=&post_type=tv")
-            } else {
-                format!("{base}/")
-            };
-            let (html, final_url) = fetch_html_with_redirect_check(db, client, &lk, &target).await?;
-            let cards = lk21::parse_article_cards(&html, &final_url, &lk.source_id);
-            if !cards.is_empty() || !is_series {
-                return Ok(cards);
+    list_movie_catalog_filtered(db, client, media_type, None, 1).await
+}
+
+/// Lists paginated movie or series catalog filtered by `source_id` (`src_film_01` | `src_film_02` | `all`).
+pub async fn list_movie_catalog_filtered(
+    db: &Database,
+    client: &reqwest::Client,
+    media_type: Option<&str>,
+    source_id: Option<&str>,
+    page: u32,
+) -> Result<Vec<HomeCardItem>, CoreError> {
+    let page_num = page.max(1);
+    let is_series = media_type
+        .map(|t| t.eq_ignore_ascii_case("series") || t.eq_ignore_ascii_case("tv"))
+        .unwrap_or(false);
+    let want = normalize_source_filter(source_id);
+
+    let fetch_lk = async {
+        let src = config::get_source(db, "src_film_02")?;
+        if !src.is_enabled && want != Some("src_film_02") {
+            return Ok::<Vec<HomeCardItem>, CoreError>(Vec::new());
+        }
+        if src.base_url.trim().is_empty() {
+            return Ok(Vec::new());
+        }
+        let base = src.base_url.trim_end_matches('/');
+        let target = match (is_series, page_num) {
+            (true, 1) => format!("{base}/?s=&post_type=tv"),
+            (true, p) => format!("{base}/page/{p}/?s=&post_type=tv"),
+            (false, 1) => format!("{base}/"),
+            (false, p) => format!("{base}/page/{p}/"),
+        };
+        let (html, final_url) = fetch_html_with_redirect_check(db, client, &src, &target).await?;
+        let cards = lk21::parse_article_cards(&html, &final_url, &src.source_id);
+        if !cards.is_empty() || !is_series || page_num > 1 {
+            return Ok(cards);
+        }
+        let rows = lk21::parse_home_rows(&html, &final_url, &src.source_id);
+        if let Some(serial_row) = rows
+            .into_iter()
+            .find(|r| r.title.to_lowercase().contains("serial"))
+        {
+            return Ok(serial_row.items);
+        }
+        Ok(Vec::new())
+    };
+
+    let fetch_idlix = async {
+        let src = config::get_source(db, "src_film_01")?;
+        if !src.is_enabled && want != Some("src_film_01") {
+            return Ok::<Vec<HomeCardItem>, CoreError>(Vec::new());
+        }
+        if src.base_url.trim().is_empty() {
+            return Ok(Vec::new());
+        }
+        idlix::fetch_catalog(db, client, &src, is_series, page_num).await
+    };
+
+    match want {
+        Some("src_film_02") => fetch_lk.await,
+        Some("src_film_01") => fetch_idlix.await,
+        Some(other) => Err(CoreError::NotFound {
+            msg: format!("Unknown film source '{other}'"),
+        }),
+        None => {
+            let (idlix_res, lk_res) = futures_util::future::join(fetch_idlix, fetch_lk).await;
+            let idlix_items = idlix_res.unwrap_or_default();
+            let lk_items = lk_res.unwrap_or_default();
+
+            let mut merged = Vec::with_capacity(idlix_items.len() + lk_items.len());
+            let mut it_a = idlix_items.into_iter();
+            let mut it_b = lk_items.into_iter();
+            loop {
+                let mut any = false;
+                if let Some(a) = it_a.next() {
+                    merged.push(a);
+                    any = true;
+                }
+                if let Some(b) = it_b.next() {
+                    merged.push(b);
+                    any = true;
+                }
+                if !any {
+                    break;
+                }
             }
-            // Fallback for series: extract Serial Terbaru row from LK21 home
-            let rows = lk21::parse_home_rows(&html, &final_url, &lk.source_id);
-            if let Some(serial_row) = rows
-                .into_iter()
-                .find(|r| r.title.to_lowercase().contains("serial"))
-            {
-                return Ok(serial_row.items);
-            }
+            Ok(merged)
         }
     }
-
-    let source = config::get_source(db, "src_film_01")?;
-    let base = source.base_url.trim_end_matches('/');
-    let path = if media_type
-        .map(|t| t.eq_ignore_ascii_case("series") || t.eq_ignore_ascii_case("tv"))
-        .unwrap_or(false)
-    {
-        "/series"
-    } else {
-        "/movie"
-    };
-    let target = format!("{base}{path}");
-    let (html, final_url) = fetch_html_with_redirect_check(db, client, &source, &target).await?;
-    Ok(idlix::parse_sr_only_list(&html, &final_url, &source.source_id))
 }
 
 /// Lists curated franchise/studio collections from IDLIX (`/collection`).
@@ -504,16 +659,19 @@ pub async fn get_media_detail(
     enrich: bool,
 ) -> Result<MediaDetailResponse, CoreError> {
     let source = config::get_source(db, source_id)?;
-    let (html, final_url) = fetch_html_with_redirect_check(db, client, &source, page_url).await?;
-
-    let mut detail = match source_id {
-        "src_anime_01" => otakudesu::parse_detail(&html, &final_url, source_id),
-        "src_anime_02" => kusonime::parse_detail_and_batch(&html, &final_url, source_id),
-        "src_film_02" => lk21::parse_detail(&html, &final_url, source_id),
-        _ => idlix::parse_detail(&html, &final_url, source_id),
+    let mut detail = if source_id == "src_film_01" {
+        idlix::fetch_detail(db, client, &source, page_url).await?
+    } else {
+        let (html, final_url) = fetch_html_with_redirect_check(db, client, &source, page_url).await?;
+        match source_id {
+            "src_anime_01" => otakudesu::parse_detail(&html, &final_url, source_id),
+            "src_anime_02" => kusonime::parse_detail_and_batch(&html, &final_url, source_id),
+            "src_film_02" => lk21::parse_detail(&html, &final_url, source_id),
+            _ => idlix::parse_detail(&html, &final_url, source_id),
+        }
     };
 
-    if enrich {
+    if enrich && detail.metadata.is_none() {
         if let Ok(meta) =
             metadata::fetch_metadata(db, client, &detail.raw_title, &detail.category).await
         {
@@ -533,6 +691,9 @@ pub async fn get_episode_streams(
     user_agent: &str,
 ) -> Result<EpisodeStreamInfo, CoreError> {
     let source = config::get_source(db, source_id)?;
+    if source_id == "src_film_01" {
+        return Ok(idlix::build_watch_stream_info("", page_url));
+    }
     let (html, final_url) = fetch_html_with_redirect_check(db, client, &source, page_url).await?;
     if source_id == "src_film_02" {
         return Ok(lk21::parse_watch_streams(&html, &final_url, user_agent));
@@ -639,9 +800,13 @@ pub async fn search_all(
 ) -> Result<Vec<MediaItem>, CoreError> {
     let provider = GenericHtmlProvider::new(user_agent);
 
-    if let Some(sid) = source_id.filter(|s| !s.is_empty()) {
+    if let Some(sid) = normalize_source_filter(source_id) {
         let source = config::get_source(db, sid)?;
-        return provider.search(db, client, &source, query, page).await;
+        return if source.source_id == "src_film_01" {
+            idlix::search_items(db, client, &source, query, page, user_agent).await
+        } else {
+            provider.search(db, client, &source, query, page).await
+        };
     }
 
     let wanted_cat = category.unwrap_or("all").to_lowercase();
@@ -650,20 +815,49 @@ pub async fn search_all(
         .filter(|s| {
             s.is_enabled
                 && !s.base_url.trim().is_empty()
+                && s.category != "music"
                 && (wanted_cat == "all" || s.category.eq_ignore_ascii_case(&wanted_cat))
         })
         .collect();
 
-    let futs = sources
-        .iter()
-        .map(|src| provider.search(db, client, src, query, page));
+    let futs = sources.iter().map(|src| {
+        let p = &provider;
+        async move {
+            if src.source_id == "src_film_01" {
+                idlix::search_items(db, client, src, query, page, user_agent).await
+            } else {
+                p.search(db, client, src, query, page).await
+            }
+        }
+    });
     let results = futures_util::future::join_all(futs).await;
 
+    let mut per_source: Vec<std::vec::IntoIter<MediaItem>> = results
+        .into_iter()
+        .flatten()
+        .map(Vec::into_iter)
+        .collect();
+
     let mut merged = Vec::new();
-    for items in results.into_iter().flatten() {
-        merged.extend(items);
+    loop {
+        let mut any = false;
+        for iter in &mut per_source {
+            if let Some(item) = iter.next() {
+                merged.push(item);
+                any = true;
+            }
+        }
+        if !any {
+            break;
+        }
     }
     Ok(merged)
+}
+
+fn normalize_source_filter(source_id: Option<&str>) -> Option<&str> {
+    source_id
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("all"))
 }
 
 fn card_to_hero(card: &HomeCardItem) -> HeroItem {

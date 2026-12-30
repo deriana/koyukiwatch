@@ -25,7 +25,7 @@ pub fn default_sources() -> Vec<ScrapingSource> {
             title_selector: Some("a".to_string()),
             link_selector: Some("a".to_string()),
             poster_selector: None,
-            is_enabled: false,
+            is_enabled: true,
         },
         ScrapingSource {
             source_id: "src_film_02".to_string(),
@@ -118,6 +118,30 @@ pub fn seed_defaults(db: &Database) -> Result<(), CoreError> {
                 ],
             )?;
         }
+
+        // One-time migration to activate IDLIX (`src_film_01`) on existing databases that seeded it as disabled.
+        let idlix_migrated: i64 = tx.query_row(
+            "SELECT COUNT(*) FROM settings WHERE key = 'seed_enable_idlix_v1'",
+            [],
+            |row| row.get(0),
+        )?;
+        if idlix_migrated == 0 {
+            tx.execute(
+                "UPDATE scraping_sources
+                 SET is_enabled = 1,
+                     base_url = CASE
+                         WHEN trim(base_url) = '' THEN 'https://z4.idlixku.com'
+                         ELSE base_url
+                     END
+                 WHERE source_id = 'src_film_01'",
+                [],
+            )?;
+            tx.execute(
+                "INSERT INTO settings (key, value, updated_at) VALUES ('seed_enable_idlix_v1', '1', ?1)",
+                rusqlite::params![now],
+            )?;
+        }
+
         tx.commit()?;
         Ok(())
     })

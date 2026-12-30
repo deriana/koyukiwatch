@@ -23,6 +23,17 @@ pub fn router() -> Router<AppState> {
 }
 
 #[derive(Deserialize)]
+struct SourceFilterQuery {
+    source_id: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct CatalogQuery {
+    source_id: Option<String>,
+    page: Option<u32>,
+}
+
+#[derive(Deserialize)]
 struct GenreBrowseQuery {
     source_id: Option<String>,
     page: Option<u32>,
@@ -61,45 +72,56 @@ struct MetadataQuery {
     media_type: Option<String>,
 }
 
-async fn home_film(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
-    Ok(ok(state.engine.get_movies_home().await?))
+async fn home_film(
+    State(state): State<AppState>,
+    Query(q): Query<SourceFilterQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    Ok(ok(state.engine.get_movies_home_filtered(q.source_id).await?))
 }
 
-async fn movies(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
+async fn movies(
+    State(state): State<AppState>,
+    Query(q): Query<CatalogQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    let page = q.page.unwrap_or(1);
     let items = state
         .engine
-        .list_movie_catalog(Some("movie".to_string()))
+        .list_movie_catalog_filtered(Some("movie".to_string()), q.source_id.clone(), page)
         .await?;
     let count = items.len();
-    let sid = items
-        .first()
-        .map(|i| i.source_id.clone())
-        .unwrap_or_else(|| "src_film_02".to_string());
+    let sid = q
+        .source_id
+        .filter(|s| !s.is_empty())
+        .or_else(|| items.first().map(|i| i.source_id.clone()));
     Ok(ok_meta(
         items,
         ApiMeta {
-            page: Some(1),
-            source_id: Some(sid),
+            page: Some(page),
+            source_id: sid,
             count: Some(count),
         },
     ))
 }
 
-async fn series(State(state): State<AppState>) -> Result<impl IntoResponse, ApiError> {
+async fn series(
+    State(state): State<AppState>,
+    Query(q): Query<CatalogQuery>,
+) -> Result<impl IntoResponse, ApiError> {
+    let page = q.page.unwrap_or(1);
     let items = state
         .engine
-        .list_movie_catalog(Some("series".to_string()))
+        .list_movie_catalog_filtered(Some("series".to_string()), q.source_id.clone(), page)
         .await?;
     let count = items.len();
-    let sid = items
-        .first()
-        .map(|i| i.source_id.clone())
-        .unwrap_or_else(|| "src_film_02".to_string());
+    let sid = q
+        .source_id
+        .filter(|s| !s.is_empty())
+        .or_else(|| items.first().map(|i| i.source_id.clone()));
     Ok(ok_meta(
         items,
         ApiMeta {
-            page: Some(1),
-            source_id: Some(sid),
+            page: Some(page),
+            source_id: sid,
             count: Some(count),
         },
     ))
@@ -127,7 +149,7 @@ async fn browse_genre(
     Query(q): Query<GenreBrowseQuery>,
 ) -> Result<impl IntoResponse, ApiError> {
     let page = q.page.unwrap_or(1);
-    let sid = q.source_id.unwrap_or_else(|| "src_film_02".to_string());
+    let sid = q.source_id.unwrap_or_else(|| "all".to_string());
     let items = state
         .engine
         .browse_by_genre(

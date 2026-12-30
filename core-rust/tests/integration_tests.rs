@@ -70,9 +70,11 @@ async fn phase2_settings_and_remote_config_sync() {
     let dir = tempdir().expect("tempdir");
     let engine = CoreEngine::new(dir.path().to_string_lossy().to_string()).expect("init");
 
-    // Seeded sources exist
+    // Seeded sources exist and IDLIX (`src_film_01`) is enabled by default
     let sources = engine.list_sources().expect("list_sources");
-    assert!(sources.iter().any(|s| s.source_id == "src_film_01"));
+    assert!(sources
+        .iter()
+        .any(|s| s.source_id == "src_film_01" && s.is_enabled && s.base_url == "https://z4.idlixku.com"));
     assert!(sources
         .iter()
         .any(|s| s.source_id == "example_ref" && !s.is_enabled));
@@ -609,6 +611,37 @@ fn stage2_site_parsers_otakudesu_kusonime_and_idlix() {
     let cols = idlix::parse_collections(idlix_col, "https://z4.idlixku.com");
     assert_eq!(cols.len(), 1);
     assert_eq!(cols[0].name, "Marvel");
+
+    let idlix_api_hp = serde_json::json!({
+        "above": [{
+            "type": "featured",
+            "title": "Featured",
+            "data": [{
+                "contentType": "movie",
+                "content": {
+                    "title": "Avengers: Doomsday",
+                    "slug": "avengers-doomsday-2026",
+                    "posterPath": "/poster.jpg",
+                    "quality": "WEB-DL",
+                    "releaseDate": "2026-12-15",
+                    "voteAverage": "7.8"
+                }
+            }]
+        }],
+        "below": []
+    });
+    let api_rows = idlix::parse_api_homepage(&idlix_api_hp, "https://z4.idlixku.com", "src_film_01");
+    assert_eq!(api_rows.len(), 1);
+    assert_eq!(api_rows[0].items[0].raw_title, "Avengers: Doomsday");
+    assert_eq!(
+        api_rows[0].items[0].thumbnail_url.as_deref(),
+        Some("https://image.tmdb.org/t/p/w500/poster.jpg")
+    );
+    let watch_info = idlix::build_watch_stream_info("Avengers", "https://z4.idlixku.com/movie/avengers-doomsday-2026");
+    assert_eq!(
+        watch_info.download_groups[0].links[0].url,
+        "https://z4.idlixku.com/movie/avengers-doomsday-2026?play=1"
+    );
 
     // 4. Direct host URL normalization (Pixeldrain & Google Drive) + Kusonime A-Z BD fallback
     use core_rust::scraper::extractor::normalize_direct_host_url;
