@@ -8,10 +8,10 @@ Poin bertanda **(usulan)** boleh diganti atau dilewati. Yang lain adalah permint
 
 ## 1. Rombak UI
 
-- [ ] Rancang ulang tampilan `core-desktop`. Tampilan sekarang boleh diganti seluruhnya.
-- [ ] Tetapkan warna, huruf, dan jarak di `src/styles/tokens.css`, supaya bisa disamakan dengan aplikasi TV.
-- [ ] Pastikan semua halaman ikut berubah: Beranda, Anime, Film & Series, Musik, File lokal, Perpustakaan, Pencarian, Pengaturan, halaman judul, dan halaman menonton.
-- [ ] Sediakan keadaan memuat, kosong, dan gagal di setiap halaman.
+- [x] Rancang ulang tampilan `core-desktop`. Tampilan sekarang boleh diganti seluruhnya.
+- [x] Tetapkan warna, huruf, dan jarak di `src/styles/tokens.css`, supaya bisa disamakan dengan aplikasi TV.
+- [x] Pastikan semua halaman ikut berubah: Beranda, Anime, Film & Series, Musik, File lokal, Perpustakaan, Pencarian, Pengaturan, halaman judul, dan halaman menonton.
+- [x] Sediakan keadaan memuat, kosong, dan gagal di setiap halaman.
 
 **Selesai bila:** semua halaman memakai desain baru dan tetap rapi pada lebar 1080 px ke atas.
 
@@ -19,7 +19,7 @@ Poin bertanda **(usulan)** boleh diganti atau dilewati. Yang lain adalah permint
 
 - [ ] Buat logo nahiwatch dalam bentuk SVG: versi ikon dan versi ikon dengan nama.
 - [ ] Ganti `core-desktop/public/icon.svg`, lalu buat ulang ikon aplikasi dengan `pnpm tauri icon public/icon.svg`.
-- [ ] Ganti nama "Core" yang masih tampil di sidebar, judul jendela, dan `tauri.conf.json` menjadi nahiwatch.
+- [x] Ganti nama "Core" yang masih tampil di sidebar, judul jendela, dan `tauri.conf.json` menjadi nahiwatch.
 - [ ] Siapkan banner 320x180 px untuk layar utama Android TV.
 
 **Perhatian:** mengubah `identifier` di `tauri.conf.json` memindahkan folder data. Putuskan sebelum ada pengguna.
