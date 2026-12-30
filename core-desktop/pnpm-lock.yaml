@@ -8,12 +8,9 @@ importers:
 
   .:
     dependencies:
-      '@fontsource-variable/sofia-sans':
-        specifier: ^6.0.0
-        version: 6.0.0
-      '@fontsource-variable/sofia-sans-extra-condensed':
-        specifier: ^6.0.0
-        version: 6.0.0
+      '@fontsource/inter':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@tanstack/react-query':
         specifier: ^5.108.11
         version: 5.108.11(@types/react@19.3.4)(react@19.3.1)
@@ -66,11 +63,8 @@ importers:
 
 packages:
 
-  '@fontsource-variable/sofia-sans-extra-condensed@6.0.0':
-    resolution: {integrity: sha512-y7pVt2T6WY1rlInl36y84j6AJqLE3q5SBMgb4PfnHIqnYDcvt7HNd7Z0qTFOV9CZSkIbejv10cBqhgcZC0B+DQ==}
-
-  '@fontsource-variable/sofia-sans@6.0.0':
-    resolution: {integrity: sha512-7kKGeGHo5G6UldDBR0lgQ1DQKLRevh4ZfyMJetU85D+COhSg/ioyD6cNLg32lnohe5VHugK1Ib9+OQRsAskJGw==}
+  '@fontsource/inter@6.0.1':
+    resolution: {integrity: sha512-OEfXjNhEHDwkhyLHPWjk3ru0vV65JPP8eL5ga9n28bENQk7YPkkSOzcHwOkuFECruvrKhT1j0a7ezGOVhdIGwg==}
 
   '@oxc-project/types@0.164.0':
     resolution: {integrity: sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==}
@@ -658,9 +652,7 @@ packages:
 
 snapshots:
 
-  '@fontsource-variable/sofia-sans-extra-condensed@6.0.0': {}
-
-  '@fontsource-variable/sofia-sans@6.0.0': {}
+  '@fontsource/inter@6.0.1': {}
 
   '@oxc-project/types@0.164.0': {}
 

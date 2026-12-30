@@ -1,49 +1,23 @@
-/* Token dua tingkat: warna mentah, lalu peran. Komponen hanya memakai peran. */
+/* Token dua tingkat nahiwatch (KinoPoisk Dark Cinema Editorial):
+   Obsidian #141414, Elevated #1C1C1C / #242424, Crisp White Pill #FFFFFF, Clean Inter Sans */
 :root {
-  --wine-950: #1b1013;
-  --wine-900: #231519;
-  --wine-850: #2c1a1f;
-  --wine-800: #38212a;
-  --wine-700: #4c2c37;
-  --wine-600: #6b4350;
-  --velvet: #4a1526;
-  --velvet-deep: #3b101e;
-  --butter: #f3d9a4;
-  --butter-bright: #fbe8c2;
-  --rose-100: #f4e9ea;
-  --rose-300: #cdb4b9;
-  --rose-400: #b4969d;
-  --sage: #a9cf9a;
-  --amber: #f0b45c;
-  --coral: #ff9d8a;
+  --raw-obsidian: #141414;
+  --raw-elevated: #1c1c1c;
+  --raw-raised: #242424;
+  --raw-white: #ffffff;
+  --raw-paper: #f6f6f6;
+  --raw-ink: #141414;
 
-  --bg: var(--wine-950);
-  --surface: var(--wine-900);
-  --surface-raised: var(--wine-850);
-  --surface-hover: var(--wine-800);
-  --line: var(--wine-700);
-  --line-strong: #8f6673;
-  --chrome: var(--velvet);
-  --chrome-deep: var(--velvet-deep);
-  --text: var(--rose-100);
-  --text-2: var(--rose-300);
-  --text-3: var(--rose-400);
-  --accent: var(--butter);
-  --accent-hover: var(--butter-bright);
-  --on-accent: #2b1118;
-  --ok: var(--sage);
-  --warn: var(--amber);
-  --error: var(--coral);
+  --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --display: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
 
-  --font: 'Sofia Sans Variable', 'Segoe UI', 'Yu Gothic UI', 'Meiryo', sans-serif;
-  --display: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', 'Yu Gothic UI', sans-serif;
-
+  --t-xs: 0.75rem;
   --t-sm: 0.875rem;
-  --t-md: 1rem;
-  --t-lg: 1.25rem;
-  --t-xl: 1.75rem;
-  --t-2xl: 2.625rem;
-  --t-3xl: clamp(3.25rem, 5.4vw, 5.25rem);
+  --t-md: 0.9375rem;
+  --t-lg: 1.125rem;
+  --t-xl: 1.45rem;
+  --t-2xl: clamp(1.65rem, 2.5vw, 2.2rem);
+  --t-3xl: clamp(2.1rem, 3.8vw, 3.1rem);
 
   --s1: 4px;
   --s2: 8px;
@@ -54,15 +28,107 @@
   --s7: 48px;
   --s8: 64px;
 
-  --r-sm: 4px;
-  --r-md: 8px;
+  --r-sharp: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
   --r-lg: 14px;
+  --r-pill: 999px;
 
-  --sidebar: 216px;
+  --topbar: 68px;
   --player: 84px;
   --panel: 372px;
-  --gutter: 36px;
+  --gutter: clamp(18px, 4vw, 48px);
+  --kp-max: 1200px;
+  --manuscript-max: 1200px;
 
-  --shadow-pop: 0 18px 48px rgb(10 2 5 / 0.55);
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 150ms;
+  --dur-med: 240ms;
+}
+
+/* Mode Gelap (Default — KinoPoisk Obsidian #141414) */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: var(--raw-obsidian);
+  --surface: #1b1b1b;
+  --surface-raised: #232323;
+  --surface-hover: #2c2c2c;
+  --surface-tint: rgb(255 255 255 / 0.08);
+
+  --line: rgb(255 255 255 / 0.09);
+  --line-strong: rgb(255 255 255 / 0.24);
+
+  --chrome: rgb(20 20 20 / 0.96);
+  --chrome-solid: #181818;
+
+  --text: var(--raw-white);
+  --text-2: #a8a8a8;
+  --text-3: #787878;
+
+  --accent: var(--raw-white);
+  --accent-hover: #e6e6e6;
+  --on-accent: var(--raw-obsidian);
+
+  --brand: var(--raw-white);
+  --brand-hover: #e6e6e6;
+  --brand-border: var(--raw-white);
+  --brand-ink: var(--raw-white);
+  --on-brand: var(--raw-obsidian);
+
+  --ok: #6fd38d;
+  --warn: #f0b45c;
+  --error: #f28b82;
+  --notice-bg: #261e12;
+
+  --toast-bg: var(--raw-white);
+  --toast-text: var(--raw-obsidian);
+
+  --shadow-pop: 0 20px 50px rgb(0 0 0 / 0.72);
+  --shadow-poster: 0 14px 32px rgb(0 0 0 / 0.52);
+  --backdrop-fade: #141414;
+}
+
+/* Mode Terang (Light Editorial #F6F6F6 / #FFFFFF) */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: var(--raw-paper);
+  --surface: var(--raw-white);
+  --surface-raised: var(--raw-white);
+  --surface-hover: #ececec;
+  --surface-tint: rgb(20 20 20 / 0.06);
+
+  --line: #e2e2e2;
+  --line-strong: #bdbdbd;
+
+  --chrome: rgb(255 255 255 / 0.96);
+  --chrome-solid: var(--raw-white);
+
+  --text: var(--raw-ink);
+  --text-2: #525252;
+  --text-3: #707070;
+
+  --accent: var(--raw-ink);
+  --accent-hover: #2c2c2c;
+  --on-accent: var(--raw-white);
+
+  --brand: var(--raw-ink);
+  --brand-hover: #2c2c2c;
+  --brand-border: var(--raw-ink);
+  --brand-ink: var(--raw-ink);
+  --on-brand: var(--raw-white);
+
+  --ok: #1b6b38;
+  --warn: #8a5300;
+  --error: #b3261e;
+  --notice-bg: #f6ebd9;
+
+  --toast-bg: var(--raw-ink);
+  --toast-text: var(--raw-white);
+
+  --shadow-pop: 0 18px 44px rgb(20 20 20 / 0.14);
+  --shadow-poster: 0 12px 26px rgb(20 20 20 / 0.14);
+  --backdrop-fade: #f6f6f6;
 }
