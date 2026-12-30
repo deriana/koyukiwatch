@@ -10,6 +10,7 @@ import {
 import { LoaderCircle, RotateCw, X, type LucideIcon } from 'lucide-react'
 import { NavLink } from 'react-router'
 import { messageOf } from '../lib/hooks'
+import { hdImageUrl } from '../lib/util'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'secondary' | 'quiet' | 'danger'
@@ -309,24 +310,42 @@ export function ErrorState({ error, retry }: { error: unknown; retry?: () => voi
   )
 }
 
-/** Menampilkan gambar, atau huruf awal judul bila gambar kosong/gagal dimuat. */
+/** Menampilkan gambar resolusi tinggi dengan fallback otomatis ke URL asli lalu judul. */
 export function Art({
   src,
   title,
   className = '',
   eager,
+  variant = 'poster',
 }: {
   src: string | null | undefined
   title: string
   className?: string
   eager?: boolean
+  variant?: 'poster' | 'backdrop'
 }) {
-  const [failed, setFailed] = useState<string | null>(null)
-  const ok = src && failed !== src
+  const raw = src?.trim() || null
+  const hd = hdImageUrl(raw, variant)
+  const [fallbackOf, setFallbackOf] = useState<string | null>(null)
+  const [failedOf, setFailedOf] = useState<string | null>(null)
+
+  const currentSrc =
+    hd && failedOf !== raw ? (fallbackOf === hd && raw && raw !== hd ? raw : hd) : null
+
   return (
     <span className={`art ${className}`}>
-      {ok ? (
-        <img src={src} alt="" loading={eager ? 'eager' : 'lazy'} onError={() => setFailed(src)} />
+      {currentSrc ? (
+        <img
+          src={currentSrc}
+          alt=""
+          loading={eager ? 'eager' : 'lazy'}
+          fetchPriority={eager ? 'auto' : 'low'}
+          decoding="async"
+          onError={() => {
+            if (currentSrc === hd && raw && raw !== hd) setFallbackOf(hd)
+            else setFailedOf(raw)
+          }}
+        />
       ) : (
         <span className="art-blank" aria-hidden="true">
           {title}

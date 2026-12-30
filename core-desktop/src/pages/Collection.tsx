@@ -2,9 +2,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronUp, GripVertical, Pencil, Play, Shuffle, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { Art, Button, Confirm, Dialog, Empty, ErrorState, Field, IconButton } from '../components/ui'
+import { Art, Button, Chips, Confirm, Dialog, Empty, ErrorState, Field, IconButton } from '../components/ui'
 import { api } from '../lib/api'
 import { keys, useAction, useTitle } from '../lib/hooks'
+import { matchesSourceFilter, sourceName } from '../lib/sources'
 import type { CollectionItemEntry, CollectionSummary } from '../lib/types'
 import { itemHref, TYPE_LABEL } from '../lib/util'
 import { fromSavable, usePlayer } from '../player/PlayerContext'
@@ -53,6 +54,7 @@ export function CollectionPage() {
   const [editing, setEditing] = useState(false)
   const [asking, setAsking] = useState(false)
   const [dragged, setDragged] = useState<number | null>(null)
+  const [source, setSource] = useState('all')
 
   const all = useQuery({ queryKey: keys.collections, queryFn: api.collections.list })
   const c = all.data?.find((x) => x.collection_id === id)
@@ -69,7 +71,14 @@ export function CollectionPage() {
   const reorder = useAction((ids: string[]) => api.collections.reorder(id, ids), { refresh: [itemsKey] })
 
   const items = q.data ?? []
-  const songs = items.filter((i) => i.media_type === 'music')
+  const distinctSources = [...new Set(items.map((i) => i.source_id).filter(Boolean))]
+  const sourceOptions = [
+    { value: 'all', label: 'Semua sumber' },
+    ...distinctSources.map((s) => ({ value: s, label: sourceName(s) })),
+  ]
+  const activeSource = sourceOptions.some((o) => o.value === source) ? source : 'all'
+  const visibleItems = items.filter((i) => matchesSourceFilter(i.source_id, activeSource))
+  const songs = visibleItems.filter((i) => i.media_type === 'music')
   const move = (from: number, to: number) => {
     if (to < 0 || to >= items.length || from === to) return
     const next = [...items]
@@ -117,6 +126,15 @@ export function CollectionPage() {
         <IconButton icon={Trash2} label="Hapus koleksi" onClick={() => setAsking(true)} />
       </header>
 
+      {distinctSources.length > 1 && (
+        <Chips
+          label="Filter sumber item koleksi"
+          value={activeSource}
+          options={sourceOptions}
+          onChange={setSource}
+        />
+      )}
+
       {q.isSuccess && !items.length && (
         <Empty title="Koleksi ini masih kosong">
           <p className="muted">Buka menu titik tiga di lagu, film, atau anime, lalu pilih koleksi ini.</p>
@@ -124,8 +142,9 @@ export function CollectionPage() {
       )}
 
       <ol className="rows">
-        {items.map((i, n) => {
+        {visibleItems.map((i) => {
           const href = itemHref(i)
+          const origIndex = items.findIndex((x) => x.media_id === i.media_id)
           const inner = (
             <>
               <span className="row-art">
@@ -134,7 +153,9 @@ export function CollectionPage() {
               <span className="grow">
                 <span className="clip block strong">{i.title}</span>
                 <span className="small muted">
-                  {i.media_type === 'music' ? i.subtitle : TYPE_LABEL[i.media_type]}
+                  {[sourceName(i.source_id), i.media_type === 'music' ? i.subtitle : TYPE_LABEL[i.media_type]]
+                    .filter(Boolean)
+                    .join(' • ')}
                 </span>
               </span>
             </>
@@ -142,14 +163,14 @@ export function CollectionPage() {
           return (
             <li
               key={i.media_id}
-              className={`row ${dragged === n ? 'is-dragged' : ''}`}
-              draggable
+              className={`row ${dragged === origIndex ? 'is-dragged' : ''}`}
+              draggable={activeSource === 'all'}
               onDragStart={(e) => {
                 e.dataTransfer.effectAllowed = 'move'
-                setDragged(n)
+                setDragged(origIndex)
               }}
               onDragOver={(e) => dragged !== null && e.preventDefault()}
-              onDrop={() => dragged !== null && move(dragged, n)}
+              onDrop={() => dragged !== null && move(dragged, origIndex)}
               onDragEnd={() => setDragged(null)}
             >
               <GripVertical size={18} className="grip" aria-hidden="true" />
@@ -166,13 +187,19 @@ export function CollectionPage() {
                   {inner}
                 </button>
               )}
-              <IconButton icon={ChevronUp} size={18} label={`Naikkan ${i.title}`} disabled={n === 0} onClick={() => move(n, n - 1)} />
+              <IconButton
+                icon={ChevronUp}
+                size={18}
+                label={`Naikkan ${i.title}`}
+                disabled={activeSource !== 'all' || origIndex === 0}
+                onClick={() => move(origIndex, origIndex - 1)}
+              />
               <IconButton
                 icon={ChevronDown}
                 size={18}
                 label={`Turunkan ${i.title}`}
-                disabled={n === items.length - 1}
-                onClick={() => move(n, n + 1)}
+                disabled={activeSource !== 'all' || origIndex === items.length - 1}
+                onClick={() => move(origIndex, origIndex + 1)}
               />
               <IconButton icon={X} size={18} label={`Keluarkan ${i.title}`} onClick={() => remove.mutate(i.media_id)} />
             </li>

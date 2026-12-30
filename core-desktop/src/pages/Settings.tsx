@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Activity, CircleCheck, CircleX, Download, Lock, Pencil, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { Activity, CircleCheck, CircleX, Download, Lock, Pencil, Plus, RefreshCw, ShieldOff, Trash2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Navigate, useParams } from 'react-router'
 import { Avatar, AVATAR_COLORS, PinDialog, useSwitchProfile } from '../components/Profiles'
-import { Button, Confirm, Dialog, ErrorState, Field, IconButton, Switch, Tabs } from '../components/ui'
+import { Button, Chips, Confirm, Dialog, Empty, ErrorState, Field, IconButton, Switch, Tabs } from '../components/ui'
 import { api } from '../lib/api'
 import { keys, useAction, useTitle } from '../lib/hooks'
+import { sourceName } from '../lib/sources'
 import type { ProfileInfo, ScrapingSource, SourcePingResult } from '../lib/types'
 import { bytes, count } from '../lib/util'
 
@@ -51,7 +52,10 @@ function SourceRow({ s, ping }: { s: ScrapingSource; ping?: SourcePingResult }) 
     <li className="source">
       <div className="row">
         <span className="grow">
-          <span className="block strong">{s.source_id}</span>
+          <span className="block strong">
+            {sourceName(s.source_id, s.base_url)}{' '}
+            <span className="small muted">({s.source_id})</span>
+          </span>
           <span className="small muted break">
             {CATEGORY[s.category] ?? s.category}, {s.base_url || 'alamat belum diisi'}
           </span>
@@ -97,31 +101,104 @@ function SourceRow({ s, ping }: { s: ScrapingSource; ping?: SourcePingResult }) 
   )
 }
 
+const SOURCE_FILTERS = [
+  { value: 'accessible', label: 'Bisa diakses' },
+  { value: 'all', label: 'Semua server' },
+  { value: 'broken', label: 'Bermasalah / Nonaktif' },
+] as const
+
 function Sources() {
   const q = useQuery({ queryKey: keys.sources, queryFn: api.sources.list })
   const ping = useQuery({ queryKey: ['ping'], queryFn: api.sources.ping, enabled: false, gcTime: 60_000 })
+  const [filter, setFilter] = useState<(typeof SOURCE_FILTERS)[number]['value']>('accessible')
   const [config, setConfig] = useState('')
+  const client = useQueryClient()
   const sync = useAction((u: string) => api.sources.sync(u), {
     refresh: [keys.sources],
     done: (r) => `Konfigurasi versi ${r.config_version} dipakai`,
   })
+  const disableDead = useAction(
+    async (ids: string[]) => {
+      for (const id of ids) {
+        await api.sources.update(id, { is_enabled: false })
+      }
+      return ids.length
+    },
+    {
+      refresh: [keys.sources],
+      done: (n) => `${n} server tidak bisa diakses telah dinonaktifkan`,
+      onSuccess: () => {
+        for (const k of ['home', 'anime', 'film', 'music', 'search', 'title', 'streams'])
+          void client.invalidateQueries({ queryKey: [k] })
+      },
+    },
+  )
+
   if (q.isError) return <ErrorState error={q.error} retry={() => void q.refetch()} />
+
+  const sources = q.data ?? []
+  const pingById = new Map((ping.data ?? []).map((p) => [p.source_id, p]))
+  const isUnreachable = (s: ScrapingSource) => {
+    if (!s.is_enabled) return true
+    const p = pingById.get(s.source_id)
+    return p ? !p.reachable : false
+  }
+
+  const deadEnabledIds = sources
+    .filter((s) => s.is_enabled && pingById.get(s.source_id)?.reachable === false)
+    .map((s) => s.source_id)
+
+  const filtered = sources.filter((s) => {
+    if (filter === 'all') return true
+    if (filter === 'accessible') return !isUnreachable(s)
+    return isUnreachable(s)
+  })
+  const hiddenCount = sources.length - filtered.length
+
   return (
     <>
       <div className="row wrap">
         <p className="muted grow measure">
-          Situs sumber kadang berganti domain. Periksa koneksinya di sini bila halaman tiba-tiba kosong.
+          Situs sumber kadang berganti domain. Server nonaktif atau tidak merespons otomatis disembunyikan oleh filter.
         </p>
-        <Button variant="primary" icon={Activity} busy={ping.isFetching} onClick={() => void ping.refetch()}>
-          Periksa koneksi
-        </Button>
+        <div className="row wrap">
+          {deadEnabledIds.length > 0 && (
+            <Button
+              variant="danger"
+              icon={ShieldOff}
+              busy={disableDead.isPending}
+              onClick={() => disableDead.mutate(deadEnabledIds)}
+            >
+              Nonaktifkan server mati ({deadEnabledIds.length})
+            </Button>
+          )}
+          <Button variant="primary" icon={Activity} busy={ping.isFetching} onClick={() => void ping.refetch()}>
+            Periksa koneksi
+          </Button>
+        </div>
       </div>
+
+      <div className="row wrap">
+        <Chips label="Filter server sumber" value={filter} options={SOURCE_FILTERS} onChange={setFilter} />
+        {filter === 'accessible' && hiddenCount > 0 && (
+          <span className="small muted nums">{hiddenCount} server bermasalah/nonaktif disembunyikan</span>
+        )}
+      </div>
+
       {ping.isError && <ErrorState error={ping.error} />}
-      <ul className="rows">
-        {q.data?.map((s) => (
-          <SourceRow key={`${s.source_id}|${s.base_url}`} s={s} ping={ping.data?.find((p) => p.source_id === s.source_id)} />
-        ))}
-      </ul>
+      {q.isPending && <p className="muted" role="status">Memuat daftar sumber...</p>}
+      {q.isSuccess && !filtered.length ? (
+        <Empty title="Tidak ada server pada filter ini">
+          <p className="muted">Ubah filter ke "Semua server" untuk melihat atau mengaktifkan kembali server lain.</p>
+          <Button onClick={() => setFilter('all')}>Tampilkan semua server</Button>
+        </Empty>
+      ) : (
+        <ul className="rows">
+          {filtered.map((s) => (
+            <SourceRow key={`${s.source_id}|${s.base_url}`} s={s} ping={pingById.get(s.source_id)} />
+          ))}
+        </ul>
+      )}
       <form
         className="form-narrow"
         onSubmit={(e) => {
@@ -341,7 +418,7 @@ function Backup() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = `core-cadangan-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `nahiwatch-cadangan-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }, { done: 'Cadangan disimpan ke folder unduhan' })
@@ -368,7 +445,7 @@ function Backup() {
       </section>
       <section className="stack">
         <h2>Pulihkan cadangan</h2>
-        <p className="muted">Pilih file JSON yang disimpan dari Core di komputer atau TV lain.</p>
+        <p className="muted">Pilih file JSON yang disimpan dari nahiwatch di komputer atau TV lain.</p>
         <div>
           <Button icon={Upload} onClick={() => picker.current?.click()}>
             Pilih file cadangan

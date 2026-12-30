@@ -125,3 +125,71 @@ export function toVtt(text: string) {
   if (body.startsWith('WEBVTT')) return body
   return `WEBVTT\n\n${body.replace(/(\d{1,2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2')}`
 }
+
+/**
+ * Mengubah URL thumbnail kecil (WordPress -60x90/-152x228, hash TMDB di LK21, IMDb _V1_UX67, TMDB w185/w300)
+ * ke varian resolusi tinggi aslinya agar banner & poster selalu tajam dan tidak burik.
+ */
+export function hdImageUrl(
+  raw: string | null | undefined,
+  variant: 'poster' | 'backdrop' = 'poster',
+): string | null {
+  const url = raw?.trim()
+  if (!url) return null
+
+  // 1. WordPress uploads (LK21, Otakudesu, Kusonime):
+  //    a) Jika nama file memakai hash TMDB 27 karakter (misal LK21), ambil resolusi HD langsung dari TMDB CDN
+  //       (Art & HeroMediaImg otomatis fallback ke URL asli jika bukan file TMDB).
+  //    b) Hapus akhiran thumbnail kecil -152x228 / -60x90.
+  if (url.includes('/wp-content/uploads/')) {
+    const cleaned = url.replace(/-\d{2,4}x\d{2,4}(\.(?:jpe?g|png|webp))(\?.*)?$/i, '$1$2')
+    const tmdbHash = cleaned.match(/\/([A-Za-z0-9]{27})\.(jpe?g|png|webp)(?:\?.*)?$/i)
+    if (tmdbHash && /[A-Z]/.test(tmdbHash[1]) && /[a-z]/.test(tmdbHash[1]) && /\d/.test(tmdbHash[1])) {
+      const size = variant === 'backdrop' ? 'w1280' : 'w780'
+      return `https://image.tmdb.org/t/p/${size}/${tmdbHash[1]}.jpg`
+    }
+    return cleaned
+  }
+
+  // 2. TMDB CDN: naikkan ke original (backdrop) atau w780 (poster)
+  if (url.includes('image.tmdb.org/t/p/')) {
+    const target = variant === 'backdrop' ? 'original' : 'w780'
+    return url.replace(/\/t\/p\/(?:w\d+|original)\//i, `/t/p/${target}/`)
+  }
+
+  // 3. IMDb / Amazon Media CDN: naikkan ke SX1920 (backdrop) atau SX900 (poster)
+  if (url.includes('media-amazon.com/images/') && url.includes('._V1_')) {
+    const target = variant === 'backdrop' ? '._V1_SX1920.' : '._V1_SX900.'
+    return url.replace(/\._V1_[^.]+\./, target)
+  }
+
+  // 4. MyAnimeList thumbnail kecil (*t.jpg -> *l.jpg)
+  if (url.includes('cdn.myanimelist.net/images/') && /t\.(jpe?g|webp)$/i.test(url)) {
+    return url.replace(/t(\.(?:jpe?g|webp))$/i, 'l$1')
+  }
+
+  // 5. AniList cover medium -> large
+  if (url.includes('anilistcdn/media/') && url.includes('/cover/medium/')) {
+    return url.replace('/cover/medium/', '/cover/large/')
+  }
+
+  return url
+}
+
+/** Membersihkan tag HTML (seperti <br> atau <i> dari AniList) agar sinopsis tampil rapi. */
+export function cleanSynopsis(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const text = raw
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+  return text || null
+}

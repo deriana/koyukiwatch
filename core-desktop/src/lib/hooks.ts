@@ -114,7 +114,7 @@ export function useDownloads() {
 
 export function useTitle(title: string | undefined) {
   useEffect(() => {
-    document.title = title ? `${title} | Core` : 'Core'
+    document.title = title ? `${title} | nahiwatch` : 'nahiwatch'
   }, [title])
 }
 

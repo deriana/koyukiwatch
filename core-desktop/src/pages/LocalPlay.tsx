@@ -62,39 +62,46 @@ export function LocalPlayPage() {
           </>
         )}
       </header>
-      <div className="watch-body">
-        <div className="watch-main">
-          <div className="screen">
-            {failed ? (
-              <ErrorState
-                error={
-                  new Error(
-                    `File .${m?.extension} ini memakai codec yang tidak didukung pemutar bawaan. Konversi ke MP4 (H.264 dan AAC) agar bisa diputar di sini.`,
-                  )
+      <div className="watch-scroll">
+        <div className="screen">
+          {failed ? (
+            <ErrorState
+              error={
+                new Error(
+                  `File .${m?.extension} ini memakai codec yang tidak didukung pemutar bawaan. Konversi ke MP4 (H.264 dan AAC) agar bisa diputar di sini.`,
+                )
+              }
+            />
+          ) : media.isError ? (
+            <ErrorState error={media.error} retry={() => void media.refetch()} />
+          ) : (
+            m &&
+            target.isFetched && (
+              <VideoPlayer
+                key={id}
+                src={api.local.streamUrl(id)}
+                title={title}
+                startAt={(target.data?.resume_position_ms ?? 0) / 1000}
+                onProgress={save}
+                onError={() => setFailed(true)}
+                subtitleNote={
+                  subtitleFile &&
+                  `Engine menemukan ${subtitleFile} di folder yang sama. Buka file itu untuk menampilkannya.`
                 }
               />
-            ) : media.isError ? (
-              <ErrorState error={media.error} retry={() => void media.refetch()} />
-            ) : (
-              m &&
-              target.isFetched && (
-                <VideoPlayer
-                  key={id}
-                  src={api.local.streamUrl(id)}
-                  title={title}
-                  startAt={(target.data?.resume_position_ms ?? 0) / 1000}
-                  onProgress={save}
-                  onError={() => setFailed(true)}
-                  subtitleNote={
-                    subtitleFile &&
-                    `Engine menemukan ${subtitleFile} di folder yang sama. Buka file itu untuk menampilkannya.`
-                  }
-                />
-              )
-            )}
-          </div>
-          {m?.overview && <p className="synopsis watch-options">{m.overview}</p>}
+            )
+          )}
         </div>
+        {m?.overview && (
+          <div className="manuscript watch-manuscript">
+            <section className="ms-section">
+              <header className="ms-section-head">
+                <h2>Sinopsis</h2>
+              </header>
+              <p className="ms-prose">{m.overview}</p>
+            </section>
+          </div>
+        )}
       </div>
     </div>
   )

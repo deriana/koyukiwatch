@@ -59,11 +59,19 @@ const moduleOf = (kind: string) => (kind === 'anime' ? 'anime' : 'film')
 export const api = {
   health: () => get<{ status: string; version: string; sources_count: number }>('/system/health'),
   home: () => get<T.HomeFeed>('/home'),
-  search: (q: string, category: string, page = 1) =>
-    get<T.MediaItem[]>('/search', { q, category, page }),
+  search: (q: string, category: string, page = 1, source_id?: string) =>
+    get<T.MediaItem[]>('/search', {
+      q,
+      category,
+      source_id: source_id && source_id !== 'all' ? source_id : undefined,
+      page,
+    }),
 
   anime: {
-    home: () => get<T.HomeFeed>('/anime/home'),
+    home: (source_id?: string) =>
+      get<T.HomeFeed>('/anime/home', {
+        source_id: source_id && source_id !== 'all' ? source_id : undefined,
+      }),
     schedule: () => get<{ days: T.ScheduleDay[] }>('/anime/schedule').then((r) => r.days),
     ongoing: (page: number) => get<T.HomeCardItem[]>('/anime/ongoing', { page }),
     complete: (page: number) => get<T.HomeCardItem[]>('/anime/complete', { page }),
@@ -77,9 +85,20 @@ export const api = {
   },
 
   film: {
-    home: () => get<T.HomeFeed>('/film/home'),
-    movies: () => get<T.HomeCardItem[]>('/film/movies'),
-    series: () => get<T.HomeCardItem[]>('/film/series'),
+    home: (source_id?: string) =>
+      get<T.HomeFeed>('/film/home', {
+        source_id: source_id && source_id !== 'all' ? source_id : undefined,
+      }),
+    movies: (page = 1, source_id?: string) =>
+      get<T.HomeCardItem[]>('/film/movies', {
+        page,
+        source_id: source_id && source_id !== 'all' ? source_id : undefined,
+      }),
+    series: (page = 1, source_id?: string) =>
+      get<T.HomeCardItem[]>('/film/series', {
+        page,
+        source_id: source_id && source_id !== 'all' ? source_id : undefined,
+      }),
     genres: () => get<T.GenreItem[]>('/film/genres'),
     genre: (slug: string, source_id: string, page: number) =>
       get<T.HomeCardItem[]>(`/film/genre/${seg(slug)}`, { source_id, page }),
@@ -98,7 +117,10 @@ export const api = {
   },
 
   music: {
-    home: () => get<T.MusicHomeFeed>('/music/home'),
+    home: (source?: string) =>
+      get<T.MusicHomeFeed>('/music/home', {
+        source: source && source !== 'all' ? source : undefined,
+      }),
     search: (q: string, source = 'all', limit = 20) =>
       get<T.MusicTrack[]>('/music/search', { q, source, limit }),
     stream: (t: { source: string; id: string; hint?: string | null; title: string; artist: string }) =>

@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Core",
+  "productName": "nahiwatch",
   "version": "0.1.0",
   "identifier": "local.core.desktop",
   "build": {
@@ -12,13 +12,13 @@
   "app": {
     "windows": [
       {
-        "title": "Core",
+        "title": "nahiwatch",
         "width": 1440,
         "height": 900,
         "minWidth": 1024,
         "minHeight": 680,
         "center": true,
-        "backgroundColor": "#1b1013",
+        "backgroundColor": "#141414",
         "dragDropEnabled": false
       }
     ],
