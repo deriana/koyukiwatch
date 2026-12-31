@@ -287,7 +287,7 @@ function KinoHero({ slides }: { slides: SlideItem[] }) {
             </div>
           ) : (
             <p className="kp-hero-desc">
-              {current.overview ?? `${typeLabel} pilihan terbaru yang siap diputar dari katalog aktif NahiWatch.`}
+              {current.overview ?? `${typeLabel} pilihan terbaru yang siap diputar dari katalog aktif KoyukiWatch.`}
             </p>
           )}
 
@@ -517,7 +517,7 @@ export function HomePage() {
         ))}
 
         {spotlight && (
-          <section className="kp-spotlight-banner" aria-label="Sorotan katalog NahiWatch">
+          <section className="kp-spotlight-banner" aria-label="Sorotan katalog KoyukiWatch">
             <div className="kp-spotlight-bg" aria-hidden="true">
               <Art src={spotlight.backdrop ?? spotlight.poster} title={spotlight.title} />
               <div className="kp-spotlight-scrim" />
@@ -651,7 +651,7 @@ export function HomePage() {
           </nav>
           <p className="kp-footer-meta">
             <Tv size={14} aria-hidden="true" />
-            <span>NahiWatch · Ruang nonton & arsip media lokal</span>
+            <span>KoyukiWatch · Ruang nonton & arsip media lokal</span>
           </p>
         </div>
       </footer>

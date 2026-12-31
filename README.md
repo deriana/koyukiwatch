@@ -1,6 +1,8 @@
-# nahiwatch
+<img src="assets/logo/koyukiwatch.svg" width="96" alt="">
 
-Aplikasi media lokal untuk anime, film, series, musik, dan file sendiri.
+# KoyukiWatch (`koyukiwatch`)
+
+Aplikasi media lokal & multi-sumber untuk anime, film, series, musik, dan file sendiri — bagian dari **Koyuki Ecosystem** (dirancang berpasangan dengan engine pemutar native [KoyukiPlay](https://github.com/deriana/koyukiplay)).
 
 - [`core-rust/`](core-rust): engine Rust dan REST API lokal (`core-http`).
 - [`core-desktop/`](core-desktop): aplikasi desktop, React di dalam Tauri v2.
@@ -25,3 +27,13 @@ pnpm desktop
 ```
 
 Engine ikut menyala di `127.0.0.1:8787`. Pengaturan lain ada di [core-desktop/README.md](core-desktop/README.md).
+
+## Koyuki Ecosystem
+
+| Project | Description |
+| --- | --- |
+| **[Koyuki Shell](https://github.com/deriana/koyukishell)** | Hyprland desktop shell built with Quickshell |
+| **[KoyukiPlay](https://github.com/deriana/koyukiplay)** | Native C++20 media playback & SIMD audio DSP engine |
+| **[KoyukiWatch](https://github.com/deriana/koyukiwatch)** | Local & multi-source desktop media app *(this repo)* |
+| **[KoyukiPet](https://github.com/deriana/koyukipet)** | Live2D AI desktop companion |
+| **[KoyukiStudy](https://github.com/deriana/koyukistudy-fe)** · **[API](https://github.com/deriana/koyukistudy-be)** | Offline-first JLPT Japanese study app with Live2D AI sensei & VOICEVOX |

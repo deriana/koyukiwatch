@@ -301,7 +301,7 @@ export function LocalPage() {
           )}
         </div>
         <Button icon={Upload} disabled={send.isPending} onClick={() => picker.current?.click()}>
-          Salin file ke nahiwatch
+          Salin file ke KoyukiWatch
         </Button>
         <Button icon={FolderPlus} variant="primary" onClick={() => setAdding(true)}>
           Tambah folder

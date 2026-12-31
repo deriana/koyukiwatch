@@ -418,7 +418,7 @@ function Backup() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = `nahiwatch-cadangan-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `koyukiwatch-cadangan-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }, { done: 'Cadangan disimpan ke folder unduhan' })
@@ -445,7 +445,7 @@ function Backup() {
       </section>
       <section className="stack">
         <h2>Pulihkan cadangan</h2>
-        <p className="muted">Pilih file JSON yang disimpan dari nahiwatch di komputer atau TV lain.</p>
+        <p className="muted">Pilih file JSON yang disimpan dari KoyukiWatch di komputer atau TV lain.</p>
         <div>
           <Button icon={Upload} onClick={() => picker.current?.click()}>
             Pilih file cadangan

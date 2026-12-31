@@ -440,7 +440,7 @@ export function LibraryPage() {
         desc:
           activeWatch.duration_ms > 0
             ? `Lanjutkan dari ${clock(activeWatch.last_position_ms / 1000)} / ${clock(activeWatch.duration_ms / 1000)}.`
-            : 'Lanjutkan tontonan terakhir Anda di NahiWatch.',
+            : 'Lanjutkan tontonan terakhir Anda di KoyukiWatch.',
         image: activeWatch.thumbnail_url,
         href: historyHref(activeWatch),
         cta: 'Lanjutkan menonton',

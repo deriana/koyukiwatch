@@ -190,8 +190,8 @@ export function Shell() {
       <header className={`topbar ${hasHeroBanner && !scrolled ? 'is-over-hero' : 'is-solid'}`}>
         <div className="topbar-inner">
           <div className="topbar-left">
-            <NavLink to="/" className="brand" aria-label="NahiWatch, ke beranda">
-              <span>NahiWatch</span>
+            <NavLink to="/" className="brand" aria-label="KoyukiWatch, ke beranda">
+              <span>KoyukiWatch</span>
             </NavLink>
           </div>
 
